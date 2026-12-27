@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Larder: mat värd att laga igen</title>
+<title>Larder: yalla, här är våra recept</title>
 <meta name="description" content="Ett personligt receptregister med bockbara ingredienser, numrerade steg och äggklockor.">
 <meta name="theme-color" content="#1f3ff5">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -425,7 +425,7 @@ const site = () => location.href.split("#")[0];
 /* ======================= vyer ======================= */
 function renderHome() {
   setNav("home");
-  setHead("Larder: mat värd att laga igen", "Ett personligt receptregister med bockbara ingredienser, numrerade steg och äggklockor.", {
+  setHead("Larder: yalla, här är våra recept", "Ett personligt receptregister med bockbara ingredienser, numrerade steg och äggklockor.", {
     "@context": "https://schema.org", "@type": "WebSite", name: "Larder", url: site() });
   const f = food(), day = Math.floor(Date.now() / 864e5), pick = f[day % f.length] || ALL[0];
   const newest = [...ALL].sort((a, b) => b.t - a.t).filter(r => r !== pick).slice(0, 5);
@@ -439,7 +439,7 @@ function renderHome() {
   <section class="hero" aria-labelledby="hero-h">
     <div class="wrap hero-grid">
       <p class="issue mono"><span>Vol. 01</span><span>Ett personligt receptregister</span><span>${ALL.length} recept och fler</span></p>
-      <h1 id="hero-h" tabindex="-1">Mat värd att<br><em>laga</em> igen.</h1>
+      <h1 id="hero-h" tabindex="-1">Yalla, här är<br><em>våra</em> recept.</h1>
       <div class="hero-copy">
         <p>Nikta och Anjas personliga receptsamling. Vi har bara snott det allra bästa (ett och annat äckligt recept kan ha smugits in, sorry).</p>
         <button class="btn sun" type="button" id="spin">⚄&nbsp; Överraska mig</button>
