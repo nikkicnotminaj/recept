@@ -1,89 +1,740 @@
 <!DOCTYPE html>
-<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Receptboken</title>
-<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=DM+Mono&family=Newsreader&display=swap" rel="stylesheet">
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skafferiet: mat värd att laga igen</title>
+<meta name="description" content="Ett personligt receptregister med bockbara ingredienser, numrerade steg och äggklockor.">
+<meta name="theme-color" content="#1f3ff5">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400..700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script type="application/ld+json" id="ld">{}</script>
 <style>
-:root{--bg:#fff;--ink:#141414;--red:#e8341c;--blue:#2340c8;--pink:#ffb7c9;--yel:#ffd23f;--grn:#1f7a4d}
-@media(prefers-color-scheme:dark){:root{--bg:#141414;--ink:#f4f1ea}}
-:root[data-theme=light]{--bg:#fff;--ink:#141414}:root[data-theme=dark]{--bg:#141414;--ink:#f4f1ea}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 Newsreader,Georgia,serif}
-main{max-width:1040px;margin:auto;padding:24px 16px 60px}
-h1{font:400 clamp(2.8rem,11vw,7rem)/.95 'Bagel Fat One',sans-serif;color:var(--red);margin:0 0 18px}
-h2{font:400 2rem/1 'Bagel Fat One',sans-serif;margin:40px 0 14px;border-top:3px solid var(--ink);padding-top:14px}
-.mut,button,input,a{font-family:'DM Mono',monospace;font-size:.85rem}
-nav{position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:1;border-bottom:3px solid var(--ink)}
-input{width:100%;padding:10px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);margin-bottom:8px}
-button{cursor:pointer;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:5px 11px;white-space:nowrap}
-button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-button.main{background:var(--red);color:#fff;border-color:var(--red)}
-#chips{display:flex;gap:6px;overflow-x:auto}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:20px 14px}
-.r{border:0;padding:0;text-align:left;white-space:normal;display:flex;flex-direction:column;gap:7px}
-.pic{aspect-ratio:4/5;width:100%;display:flex;align-items:center;justify-content:center;font:400 6rem 'Bagel Fat One',sans-serif;border:2px solid #141414}
-.c0{background:var(--red);color:var(--pink)}.c1{background:var(--blue);color:var(--yel)}.c2{background:var(--yel);color:var(--red)}.c3{background:var(--pink);color:var(--blue)}.c4{background:var(--grn);color:var(--pink)}
-.r:hover .pic{transform:rotate(-1.5deg)}.r b{font:400 1.2rem/1.2 Newsreader,serif}
-dialog{border:3px solid var(--ink);background:var(--bg);color:var(--ink);width:min(560px,94vw);max-height:90vh;padding:20px}
-dialog::backdrop{background:#000a}dialog h2{border:0;margin:14px 0 6px;padding:0}dialog .pic{aspect-ratio:16/8}
-a{color:var(--ink)}pre{white-space:pre-wrap;font:inherit;overflow-wrap:anywhere}
-img.pic{object-fit:cover}.chk label{display:flex;gap:10px;padding:5px 0;cursor:pointer;align-items:baseline}.chk input{width:auto;margin:0;flex:none;accent-color:var(--red)}
-.chk input:checked+span{text-decoration:line-through;opacity:.5}.chk li{list-style:none;border-bottom:1px solid #8884}.chk{padding:0}.chk li.sub{border:0;font-weight:700;margin-top:12px}.tm{margin:0 0 8px 28px}
-#timers{position:fixed;inset:auto 8px 8px 8px;margin:0;border:0;padding:0;background:none;overflow:visible;display:flex;flex-wrap:wrap;gap:6px}#timers button{background:var(--yel);color:#141414;font-size:1rem}#timers button.done{background:var(--red);color:#fff}
-h3{font:400 1.4rem 'Bagel Fat One',sans-serif;margin:22px 0 6px}</style></head><body><main>
-<h1>Receptboken</h1><div class="mut" id="status">Hämtar recept…</div>
-<nav><input id="q" type="search" placeholder="Sök recept…" aria-label="Sök recept">
-<div id="chips"></div></nav><p><button class="main" id="rand">Vad ska vi äta?</button></p>
-<div id="out"></div></main><dialog id="dlg"></dialog><div id="timers" popover="manual"></div>
+/* ============================================================
+   LARDER: art direction
+   Palette: five loud colours, one ink, one paper. Every
+   category owns a pairing (field / type / dot), used like
+   riso spot colours: flat, overprinted, never blended.
+   ============================================================ */
+:root{
+  --ink:#111111; --paper:#fffefa;
+  --cobalt:#1f3ff5; --tomato:#ff4a1c; --butter:#ffd84d;
+  --pink:#ff8fc7; --pistachio:#b6e388; --orange:#ff7a00;
+  --display:"Bricolage Grotesque","Arial Narrow",sans-serif;
+  --serif:"Instrument Serif",Georgia,serif;
+  --sans:"Instrument Sans",system-ui,sans-serif;
+  --mono:"DM Mono",ui-monospace,monospace;
+  --rule:3px solid var(--ink);
+}
+.c0{--bg:var(--tomato);   --fg:var(--ink);    --dot:var(--pink)}
+.c1{--bg:var(--cobalt);   --fg:var(--butter); --dot:#4d68ff}
+.c2{--bg:var(--butter);   --fg:var(--cobalt); --dot:var(--orange)}
+.c3{--bg:var(--pistachio);--fg:var(--ink);    --dot:var(--tomato)}
+.c4{--bg:var(--pink);     --fg:var(--ink);    --dot:var(--cobalt)}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1.0625rem/1.6 var(--sans)}
+h1,h2,h3{margin:0;font-family:var(--display);font-weight:800;font-variation-settings:"wdth" 75;line-height:.9;letter-spacing:-.02em;text-wrap:balance}
+em{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:0;font-variation-settings:normal}
+p{margin:0 0 1em}
+a{color:inherit}
+img{max-width:100%;display:block}
+.mono{font-family:var(--mono);font-size:.78rem;letter-spacing:.04em;text-transform:uppercase}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[tabindex="-1"]:focus{outline:none}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.hero :focus-visible,.ticket :focus-visible,footer :focus-visible,.c-soups :focus-visible{outline-color:var(--butter)}
+.skip{position:absolute;left:-999px;top:8px;z-index:50;background:var(--butter);border:var(--rule);padding:8px 14px;font-weight:700}
+.skip:focus{left:8px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+
+/* ---------- Buttons: hard edges, offset print shadow ---------- */
+.btn{font:600 1rem/1 var(--sans);display:inline-flex;align-items:center;gap:.45em;min-height:48px;padding:0 1.15em;border:var(--rule);border-radius:0;background:var(--paper);color:var(--ink);text-decoration:none;cursor:pointer;box-shadow:4px 4px 0 var(--ink);transition:transform .12s,box-shadow .12s}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
+.btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+.btn.hot{background:var(--tomato)}
+.btn.sun{background:var(--butter)}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--butter)}
+
+/* ---------- Doodles ---------- */
+.burst{position:absolute;display:grid;place-items:center;text-align:center;font:800 .95rem/.95 var(--display);font-variation-settings:"wdth" 80;text-transform:uppercase;z-index:3}
+.burst svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--butter);stroke:var(--ink);stroke-width:2.5}
+.burst span{position:relative}
+.squig{display:block;width:110px;height:14px;fill:none;stroke:var(--tomato);stroke-width:3;stroke-linecap:round}
+.arrow{fill:none;stroke:var(--ink);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.ring{width:100%;height:100%}
+.ring circle{fill:var(--pink);stroke:var(--ink);stroke-width:3}
+.ring text{font:500 15.5px var(--mono);letter-spacing:3px;fill:var(--ink)}
+.ring .ring-star{fill:var(--tomato);stroke:var(--ink);stroke-width:2.5}
+
+/* ---------- Header ---------- */
+header.site{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:var(--rule)}
+.bar{display:flex;align-items:center;gap:28px;min-height:68px}
+.logo{display:flex;align-items:center;gap:6px;text-decoration:none;font:800 1.9rem/1 var(--display);font-variation-settings:"wdth" 75;letter-spacing:-.03em}
+.logo svg{width:26px;height:26px;fill:var(--tomato);stroke:var(--ink);stroke-width:5}
+nav.main ul{display:flex;gap:4px;list-style:none;margin:0;padding:0}
+nav.main a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;text-decoration:none;font-family:var(--mono);font-size:.82rem;text-transform:uppercase;letter-spacing:.06em}
+nav.main a:hover{background:var(--pink)}
+nav.main a[aria-current=page]{background:var(--ink);color:var(--butter)}
+.hsearch{margin-left:auto;display:flex}
+.hsearch input{font:inherit;width:240px;min-height:44px;padding:0 12px;border:var(--rule);border-right:0;border-radius:0;background:var(--paper)}
+.hsearch button{font:500 .8rem var(--mono);text-transform:uppercase;border:var(--rule);background:var(--ink);color:var(--butter);padding:0 14px;cursor:pointer;border-radius:0}
+@media(max-width:760px){.hsearch{display:none}.bar{gap:10px}nav.main{margin-left:auto}}
+
+/* ---------- Placeholder art: flat field, halftone, giant initial ---------- */
+.photo{width:100%;height:100%;object-fit:cover}
+.ph{position:relative;width:100%;height:100%;min-height:100%;overflow:hidden;container-type:size;background:radial-gradient(circle,var(--dot) 1.7px,transparent 2px) 0 0/11px 11px,var(--bg);color:var(--fg)}
+.ph-l{position:absolute;right:.06em;bottom:-.2em;font:800 min(70cqw,88cqh)/1 var(--display);font-variation-settings:"wdth" 75;color:var(--fg)}
+.ph-n{position:absolute;left:12px;top:12px;font:500 .7rem var(--mono);text-transform:uppercase;letter-spacing:.06em;background:var(--paper);color:var(--ink);border:2px solid var(--ink);padding:3px 7px}
+
+/* ---------- Home: hero ---------- */
+.hero{position:relative;background:var(--cobalt);color:var(--butter);padding:44px 0 0;border-bottom:var(--rule)}
+.hero-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:0 24px;align-items:start}
+.issue{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 26px;color:#fff}
+.issue span::before{content:"✺ ";color:var(--pink)}
+.hero h1{grid-column:1/-1;font-size:clamp(4rem,13.5vw,13rem);line-height:.8;letter-spacing:-.035em;margin:0 0 30px;position:relative;z-index:2}
+.hero h1 em{color:var(--pink);font-size:.9em;letter-spacing:-.02em;padding-right:.05em}
+.hero-copy{grid-column:1/6;padding-bottom:64px}
+.hero-copy p{font:400 1.65rem/1.25 var(--serif);color:#fff;max-width:20em;margin-bottom:26px}
+.pick{grid-column:7/13;position:relative;display:block;margin:-10px 0 -96px;text-decoration:none;color:var(--ink);background:var(--bg);border:var(--rule);box-shadow:12px 12px 0 var(--ink);transform:rotate(-2.5deg);z-index:3;transition:transform .2s}
+.pick:hover{transform:rotate(-1deg) translateY(-4px)}
+.pick-pic{aspect-ratio:16/10;border-bottom:var(--rule)}
+.hero .pick .ph{--bg:var(--tomato);--fg:var(--ink);--dot:var(--pink)}
+.pick-cap{display:grid;gap:6px;padding:18px 20px 20px;background:var(--paper)}
+.pick-title{font:800 2.3rem/.92 var(--display);font-variation-settings:"wdth" 75;letter-spacing:-.02em}
+.pick-go{font:600 1rem var(--sans);text-decoration:underline;text-decoration-thickness:3px;text-decoration-color:var(--tomato);text-underline-offset:5px}
+.pick .burst{width:120px;height:120px;right:-34px;top:-44px;transform:rotate(14deg)}
+.spinner{position:absolute;left:36%;bottom:-40px;width:132px;height:132px;z-index:4}
+.spinner .ring{animation:spin 22s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- Ticker ---------- */
+.ticker{background:var(--pink);border-block:var(--rule);overflow:hidden;white-space:nowrap;transform:rotate(-1.6deg);margin:118px -20px 0;position:relative;z-index:1}
+.ticker-in{display:inline-block;padding:14px 0;font:800 1.9rem/1 var(--display);font-variation-settings:"wdth" 80;text-transform:uppercase;animation:tick 45s linear infinite}
+.ticker-in i{font-style:normal;color:var(--tomato);margin:0 .5em}
+@keyframes tick{to{transform:translateX(-50%)}}
+
+/* ---------- Section labels ---------- */
+.label{display:flex;align-items:center;gap:12px;font:500 .8rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;font-variation-settings:normal}
+.label b{display:inline-grid;place-items:center;min-width:34px;height:34px;background:var(--tomato);border:2.5px solid var(--ink);font-weight:500}
+.block{padding:84px 0 40px}
+.block-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:28px;flex-wrap:wrap}
+.more-link{font:500 .8rem var(--mono);text-transform:uppercase;letter-spacing:.06em}
+
+/* ---------- Quick ways in: type as navigation ---------- */
+.ways ul{list-style:none;padding:0;margin:26px 0 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 0}
+.ways li{display:flex;align-items:baseline}
+.ways li+li::before{content:"/";font:400 clamp(2rem,6vw,5.2rem)/1 var(--serif);color:var(--pink);margin:0 .22em}
+.ways a{font:800 clamp(2.4rem,7vw,6rem)/.95 var(--display);font-variation-settings:"wdth" 75;letter-spacing:-.03em;text-decoration:none;padding:0 .04em}
+.ways a sup{font:500 .8rem var(--mono);vertical-align:top;margin-left:4px;position:relative;top:.6em}
+.ways li:nth-child(5n+1) a:hover{background:var(--butter)}
+.ways li:nth-child(5n+2) a:hover{background:var(--pistachio)}
+.ways li:nth-child(5n+3) a:hover{background:var(--pink)}
+.ways li:nth-child(5n+4) a:hover{background:var(--cobalt);color:var(--butter)}
+.ways li:nth-child(5n) a:hover{background:var(--tomato)}
+
+/* ---------- Recipe cards: frame + caption, no rounded boxes ---------- */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:44px 28px;list-style:none;padding:0;margin:0}
+.card a{display:block;text-decoration:none}
+.frame{aspect-ratio:1/1;border:var(--rule);transition:transform .15s,box-shadow .15s}
+.card a:hover .frame{transform:translate(-5px,-5px) rotate(-1deg);box-shadow:9px 9px 0 var(--ink)}
+.cap{padding-top:12px}
+.no{font:500 .78rem var(--mono);display:inline-block;background:var(--ink);color:var(--paper);padding:2px 7px;margin-bottom:8px}
+.card h3{font-size:1.85rem;line-height:.95}
+.card a:hover h3{text-decoration:underline;text-decoration-thickness:4px;text-decoration-color:var(--tomato);text-underline-offset:5px}
+.meta{font:500 .76rem/1.4 var(--mono);text-transform:uppercase;letter-spacing:.04em;margin:8px 0 0}
+@media(min-width:900px){
+  .feat{grid-template-columns:repeat(6,1fr)}
+  .feat li:nth-child(1){grid-column:span 3}.feat li:nth-child(1) .frame{aspect-ratio:16/11}.feat li:nth-child(1) h3{font-size:3rem}
+  .feat li:nth-child(2){grid-column:span 3;margin-top:90px}.feat li:nth-child(2) .frame{aspect-ratio:16/11}
+  .feat li:nth-child(n+3){grid-column:span 2}
+  .feat li:nth-child(4){margin-top:-40px}
+  .grid:not(.feat) li:nth-child(3n+2){margin-top:44px}
+}
+
+/* ---------- Fridge ---------- */
+.fridge{background:var(--butter);border-block:var(--rule);margin-top:72px;position:relative;overflow:hidden}
+.fridge-in{display:grid;grid-template-columns:1.1fr 1fr;gap:36px;align-items:end;padding-top:64px;padding-bottom:64px}
+.fridge h2{font-size:clamp(3rem,7.5vw,6.6rem);line-height:.85}
+.fridge h2 em{color:var(--cobalt)}
+.fridge form{position:relative}
+.fridge label{font:500 .8rem var(--mono);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px}
+.fridge .row{display:flex;gap:14px;flex-wrap:wrap}
+.fridge input{flex:1 1 240px;font:400 2rem/1.2 var(--serif);background:transparent;border:0;border-bottom:4px solid var(--ink);padding:6px 0;border-radius:0;color:var(--ink)}
+.fridge input::placeholder{color:#6b5a1e;font-style:italic}
+.fridge .arrow{position:absolute;width:110px;right:8%;top:-88px;transform:rotate(8deg)}
+.fridge .hint{font:400 1.2rem var(--serif);font-style:italic;margin:14px 0 0}
+
+/* ---------- Courses: full-bleed colour blocks ---------- */
+.courses{padding-top:84px}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));list-style:none;margin:26px 0 0;padding:0;border-top:var(--rule)}
+.cats li{border-right:var(--rule);border-bottom:var(--rule)}
+
+.cats a{display:flex;flex-direction:column;justify-content:space-between;height:250px;padding:18px;text-decoration:none;background:var(--bg);color:var(--fg);transition:padding .15s}
+.cats a:hover{padding-bottom:34px}
+.cats .ct{font:500 3.2rem/1 var(--mono);align-self:flex-end}
+.cats .cn{font:800 2.2rem/.88 var(--display);font-variation-settings:"wdth" 75;letter-spacing:-.02em}
+@media(max-width:900px){.cats{grid-template-columns:1fr 1fr}.cats a{height:170px}}
+
+/* ---------- Footer ---------- */
+footer{background:var(--ink);color:var(--paper);overflow:hidden;margin-top:0}
+.f-top{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;padding-top:28px;font:500 .78rem var(--mono);text-transform:uppercase;letter-spacing:.06em}
+.f-word{font:800 clamp(4rem,17vw,16rem)/.74 var(--display);font-variation-settings:"wdth" 75;letter-spacing:-.05em;color:var(--butter);margin:28px 0 -.12em -.04em;white-space:nowrap}
+.f-word span{color:var(--tomato)}
+
+/* ---------- Browse ---------- */
+.b-head{background:var(--pistachio);border-bottom:var(--rule);padding:44px 0 40px}
+.b-head h1{font-size:clamp(4rem,12vw,10rem);line-height:.8;letter-spacing:-.035em}
+.b-head h1 em{color:var(--cobalt)}
+.b-top{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:20px}
+.bigcount{font:500 clamp(2.4rem,6vw,4.6rem)/1 var(--mono);letter-spacing:-.04em}
+.bigcount small{display:block;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase}
+.bsearch{margin-top:30px}
+.bsearch label{font:500 .8rem var(--mono);text-transform:uppercase;letter-spacing:.06em}
+.bsearch input{display:block;width:100%;font:400 clamp(1.6rem,4vw,2.6rem)/1.2 var(--serif);background:transparent;border:0;border-bottom:4px solid var(--ink);padding:6px 0;border-radius:0;color:var(--ink)}
+.bsearch input::placeholder{color:#3d5426;font-style:italic}
+.filters{border-bottom:var(--rule);padding:18px 0 8px}
+.frow{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:start;border:0;padding:8px 0;margin:0}
+.frow legend{float:left;font:500 .76rem/44px var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:0}
+.frow .opts{display:flex;flex-wrap:wrap;gap:8px}
+.tog{position:relative;display:inline-flex}
+.tog input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.tog span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:2.5px solid var(--ink);background:var(--paper);font:600 .95rem var(--sans);transition:transform .12s}
+.tog:hover span{background:var(--butter)}
+.tog input:checked+span{background:var(--ink);color:var(--butter);transform:rotate(-2deg)}
+.tog:nth-child(even) input:checked+span{transform:rotate(1.5deg)}
+.tog input:focus-visible+span{outline:3px solid var(--cobalt);outline-offset:3px}
+.frow select{font:600 .95rem var(--sans);min-height:44px;border:2.5px solid var(--ink);border-radius:0;background:var(--paper);padding:0 10px}
+.results{padding:48px 0 90px}
+.empty{border:var(--rule);background:var(--pink);padding:40px;max-width:640px;transform:rotate(-1deg)}
+.empty h2{font-size:2.6rem;margin-bottom:10px}
+@media(max-width:640px){.frow{grid-template-columns:1fr;gap:2px}.frow legend{line-height:1.6}}
+
+/* ---------- Recipe page ---------- */
+.r-hero{display:grid;grid-template-columns:1.15fr .85fr;border-bottom:var(--rule)}
+.r-title{background:var(--bg);color:var(--fg);padding:30px 48px 44px 24px;padding-left:max(24px,calc((100vw - 1240px)/2 + 24px));border-right:var(--rule)}
+.crumbs ol{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0 0 34px;padding:0}
+.crumbs li+li::before{content:"→";margin-right:6px}
+.crumbs a{text-decoration:none;border-bottom:2px solid currentColor}
+.r-title .no{background:var(--fg);color:var(--bg)}
+.r-title h1{font-size:clamp(3.2rem,7.4vw,7rem);line-height:.84;letter-spacing:-.035em;margin:6px 0 24px}
+.intro{font:400 1.55rem/1.28 var(--serif);max-width:24em;margin:0}
+.r-pic{position:relative;min-height:440px}
+.r-pic .burst{width:150px;height:150px;left:-76px;top:48px;font-size:1.9rem;transform:rotate(-10deg)}
+.r-pic .burst small{display:block;font:500 .7rem var(--mono);letter-spacing:.05em}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.tag{font:500 .75rem var(--mono);text-transform:uppercase;letter-spacing:.04em;text-decoration:none;padding:5px 9px;border:2px solid currentColor}
+.tag:hover{background:var(--fg);color:var(--bg)}
+.ticket{background:var(--ink);color:var(--paper);border-bottom:var(--rule)}
+.ticket-in{display:flex;flex-wrap:wrap;align-items:stretch}
+.ticket dl{display:flex;flex-wrap:wrap;margin:0;flex:1 1 auto}
+.ticket dl div{padding:16px 26px 16px 0;margin-right:26px;border-right:2px dashed #ffffff55}
+.ticket dt{font:500 .72rem var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--butter)}
+.ticket dd{margin:4px 0 0;font:800 1.9rem/1 var(--display);font-variation-settings:"wdth" 80}
+.ticket .actions{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:16px 0}
+.ticket .btn{box-shadow:4px 4px 0 var(--pink);border-color:var(--paper)}
+.ticket .btn:hover{box-shadow:6px 6px 0 var(--pink)}
+.r-body{display:grid;grid-template-columns:minmax(310px,410px) 1fr;border-bottom:var(--rule)}
+.ing-col{background:var(--butter);border-right:var(--rule)}
+.ing-in{position:sticky;top:71px;padding:34px 30px 40px max(24px,calc((100vw - 1240px)/2 + 24px))}
+.r-body h2{font-size:3rem;letter-spacing:-.03em}
+.r-body h2+.squig{margin:8px 0 22px}
+.serves{display:flex;align-items:stretch;border:var(--rule);background:var(--paper);margin-bottom:18px}
+.serves button{width:52px;font:800 1.6rem var(--display);border:0;background:var(--ink);color:var(--butter);cursor:pointer}
+.serves button:hover{background:var(--tomato);color:var(--ink)}
+.serves output{flex:1;display:grid;place-items:center;font:500 1rem var(--mono);text-transform:uppercase;min-height:50px}
+.ing{list-style:none;margin:0;padding:0}
+.ing li{border-bottom:1.5px solid var(--ink)}
+.ing h3{display:inline-block;font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08em;background:var(--cobalt);color:var(--butter);padding:4px 8px;margin:20px 0 4px;font-variation-settings:normal}
+.ing label{display:flex;gap:12px;align-items:flex-start;padding:11px 0;cursor:pointer;font-size:1.08rem;line-height:1.4}
+.ing input{appearance:none;-webkit-appearance:none;flex:none;width:24px;height:24px;margin:0;border:2.5px solid var(--ink);background:var(--paper);cursor:pointer;display:grid;place-items:center}
+.ing input:checked{background:var(--tomato)}
+.ing input:checked::after{content:"✓";font:700 15px/1 var(--sans)}
+.ing input:checked+span{text-decoration:line-through;text-decoration-thickness:2px;opacity:.55}
+.q{font:500 .95rem var(--mono);background:var(--paper);padding:0 4px;margin-right:2px}
+.method-col{padding:34px max(24px,calc((100vw - 1240px)/2 + 24px)) 60px 48px}
+.method{list-style:none;margin:0;padding:0}
+.method>li{display:grid;grid-template-columns:5.2rem 1fr;gap:6px 20px;padding:26px 0;border-top:2px solid var(--ink)}
+.method .n{font:800 5rem/.78 var(--display);font-variation-settings:"wdth" 75;color:var(--tomato);-webkit-text-stroke:2px var(--ink)}
+.method p{font-size:1.22rem;line-height:1.62;margin:0 0 14px;max-width:36em}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.tools button{font:500 .78rem var(--mono);text-transform:uppercase;letter-spacing:.04em;min-height:40px;padding:0 12px;border:2.5px solid var(--ink);border-radius:0;background:var(--paper);cursor:pointer}
+.tools button:hover{background:var(--butter)}
+.tools button[aria-pressed=true]{background:var(--ink);color:var(--pistachio)}
+.method>li.done .n{color:var(--paper)}
+.method>li.done p{opacity:.45}
+.note{position:relative;background:var(--pistachio);border:var(--rule);padding:30px 26px 24px;margin:34px 0 0;max-width:520px;transform:rotate(1.4deg);box-shadow:8px 8px 0 var(--ink)}
+.note::before{content:"";position:absolute;left:50%;top:-16px;width:110px;height:30px;margin-left:-55px;background:#ffd84dcc;border:2px solid var(--ink);transform:rotate(-4deg)}
+.note h2{font:400 2rem/1 var(--serif);font-style:italic;letter-spacing:0;font-variation-settings:normal;margin-bottom:6px}
+.note p{margin:0;font-size:1.08rem}
+.next{padding:70px 0 90px}
+@media(max-width:900px){
+  .r-hero{grid-template-columns:1fr}
+  .r-title{padding:24px;border-right:0;border-bottom:var(--rule)}
+  .r-pic{min-height:300px;order:-1;border-bottom:var(--rule)}
+  .r-pic .burst{left:auto;right:16px;top:auto;bottom:-56px;width:120px;height:120px;font-size:1.5rem}
+  .r-body{grid-template-columns:1fr}
+  .ing-col{border-right:0;border-bottom:var(--rule)}
+  .ing-in{position:static;max-height:none;padding:30px 24px}
+  .method-col{padding:30px 24px 50px}
+  .method>li{grid-template-columns:3.4rem 1fr;gap:4px 14px}
+  .method .n{font-size:3.4rem}
+  .pick{grid-column:1/-1;margin:0 4px -70px;transform:rotate(-1.5deg)}
+  .hero-copy{grid-column:1/-1;padding-bottom:40px}
+  .spinner{display:none}
+  .ticker{margin-top:100px}
+  .fridge-in{grid-template-columns:1fr}
+  .fridge .arrow{display:none}
+}
+
+/* ---------- Cooking mode ---------- */
+body.cook header.site,body.cook .r-pic,body.cook .intro,body.cook .crumbs,body.cook .tags,body.cook footer,body.cook .next{display:none}
+body.cook .r-hero{grid-template-columns:1fr}
+body.cook .r-title{padding-top:20px;padding-bottom:20px;border-right:0}
+body.cook .r-title h1{font-size:clamp(2.4rem,5vw,3.6rem);margin-bottom:0}
+body.cook .ing-in{top:0}
+body.cook .method p{font-size:1.55rem}
+body.cook .method>li.current{background:var(--pink);box-shadow:-24px 0 0 var(--pink),24px 0 0 var(--pink)}
+body.cook .ing label{font-size:1.2rem}
+
+/* ---------- Timers ---------- */
+#timers{position:fixed;left:12px;right:12px;bottom:14px;z-index:40;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;pointer-events:none}
+#timers button{pointer-events:auto;font:500 1.15rem var(--mono);border:var(--rule);border-radius:0;background:var(--butter);color:var(--ink);padding:12px 16px;box-shadow:5px 5px 0 var(--ink);cursor:pointer}
+#timers button.ring{background:var(--tomato);animation:buzz .4s ease-in-out infinite alternate}
+@keyframes buzz{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
+
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media print{header.site,footer,.ticket .actions,.tools,.serves button,#timers,.next,.r-pic,.ticker{display:none}.ing-in{position:static;max-height:none}.r-body,.r-hero{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Hoppa till innehållet</a>
+<header class="site">
+  <div class="wrap bar">
+    <a class="logo" href="#/" aria-label="Skafferiet, startsida"><span aria-hidden="true">Skafferiet</span><svg viewBox="0 0 100 100" aria-hidden="true"><polygon id="logostar"/></svg></a>
+    <nav class="main" aria-label="Huvudmeny">
+      <ul>
+        <li><a href="#/" data-nav="home">Start</a></li>
+        <li><a href="#/recept" data-nav="recipes">Alla recept</a></li>
+      </ul>
+    </nav>
+    <form class="hsearch" role="search" id="hsearch">
+      <label class="vh" for="hq">Sök recept</label>
+      <input id="hq" type="search" placeholder="Sök…" autocomplete="off">
+      <button type="submit">Sök</button>
+    </form>
+  </div>
+</header>
+<main id="main" tabindex="-1"><div class="wrap" style="padding:60px 24px"><p class="mono">Hämtar recept…</p></div></main>
+<footer>
+  <div class="wrap">
+    <div class="f-top"><span>Skafferiet / ett personligt receptregister</span><span>Lagat, testat, lagat igen</span><a href="#/recept">Alla recept →</a></div>
+    <div class="f-word" aria-hidden="true">Skafferiet<span>*</span></div>
+  </div>
+</footer>
+<div id="timers" aria-label="Äggklockor"></div>
+<div id="announce" class="vh" aria-live="polite"></div>
+
 <script>
-let data=[],cat="Alla",shown=[];
-const $=id=>document.getElementById(id);
-const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
-const link=(u,t)=>{const a=el("a",t);a.href=u;a.target="_blank";a.rel="noopener";return a};
-function pic(c){if(c.image){const i=el("img",null,"pic");i.src=c.image;i.alt="";i.loading="lazy";return i}let n=0;for(const ch of c.name)n+=ch.charCodeAt(0);const p=el("span",(c.name.match(/\p{L}/u)||["?"])[0].toUpperCase(),"pic c"+n%5);p.setAttribute("aria-hidden","true");return p}
-const store={get(k){try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return []}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let audio,timers=[],lock;
-function beep(){if(!audio)return;[0,.35,.7].forEach(t=>{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;g.gain.value=.25;o.connect(g);g.connect(audio.destination);o.start(audio.currentTime+t);o.stop(audio.currentTime+t+.2)})}
-function place(){const t=$("timers"),d=$("dlg");(d.open?d:document.body).append(t);if(!t.showPopover)return;try{t.hidePopover()}catch(e){}if(timers.length)t.showPopover()}
-function startTimer(min,name){audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume();
-  const t={end:Date.now()+min*60000,b:el("button")};t.name=name;t.b.title="Tryck för att ta bort";t.b.onclick=()=>{t.b.remove();timers=timers.filter(x=>x!==t);place()};
-  $("timers").append(t.b);timers.push(t);place();tick();navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>lock=l,()=>{})}
-function tick(){timers.forEach(t=>{const s=Math.max(0,Math.ceil((t.end-Date.now())/1000));t.b.textContent=(s?Math.floor(s/60)+":"+String(s%60).padStart(2,"0"):"KLART!")+" · "+t.name+" ✕";if(!s){t.b.className="done";if(!t.rang||Date.now()-t.rang>4000){t.rang=Date.now();beep()}}})}
-setInterval(tick,500);
-function times(text){
-  const re=/((?:\d+\s+)?1\/2|\d*\s*½|\d+(?:[.,]\d+)?)(?:\s*(?:[–-]|to|till)\s*\d+)?\s*(min(?:ut(?:er|es|s)?|s)?|tim(?:me|mar)?|hours?|hrs?)(?![a-zåäö])/gi;
-  return [...text.matchAll(re)].map(m=>{const n=m[1].trim(),h=/^(t|h)/i.test(m[2]);
-    const v=(/(½|1\/2)$/.test(n)?(parseInt(n.replace(/(½|1\/2)$/,""))||0)+.5:parseFloat(n.replace(",",".")));
-    return [n+" "+(h?"tim":"min"),Math.round(v*(h?60:1))]}).filter(x=>x[1]>0);
+/* =========================================================
+   Recepten kommer från Trello: build.py skriver data.json
+   varje natt. Den här sidan läser bara den filen.
+   ========================================================= */
+const NOT_FOOD = ["Baka", "Drinkar", "Sås/Tillbehör"];   // hoppas över av "Överraska mig" och kvällens tips
+let LISTS = [], ALL = [];
+
+/* ======================= hjälpfunktioner ======================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pad = n => String(n).padStart(3, "0");
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } },
+                set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const cleanLine = s => s.replace(/^(step|steg)\s*\d+\s*[:.)]?\s*/i, "").replace(/\s{2,}/g, " ").trim();
+const created = id => parseInt(id.slice(0, 8), 16) * 1000;   // Trello-id:n börjar med när kortet skapades
+const cc = r => "c" + r.ci % 5;
+
+function prepare(data) {
+  LISTS = data.map((l, i) => ({ name: l.name, ci: i }));
+  ALL = data.flatMap((l, i) => l.cards.map(c => {
+    const r = { ...c, cat: l.name, ci: i, t: created(c.id) };
+    if (r.recipe) r.recipe = { portions: r.recipe.portions,
+      ingredients: (r.recipe.ingredients || []).map(cleanLine),
+      steps: (r.recipe.steps || []).map(cleanLine).filter(Boolean) };
+    return r;
+  }));
+  [...ALL].sort((a, b) => a.t - b.t).forEach((r, i) => r.no = i + 1);
 }
-function checklist(c,kind,items){
-  const key=c.id+kind,on=store.get(key),u=el("ul",null,"chk");
-  items.forEach((text,i)=>{if(text.startsWith("# ")){u.append(el("li",text.slice(2),"sub"));return}const li=el("li"),lab=el("label"),box=el("input");box.type="checkbox";box.checked=on.includes(i);
-    box.onchange=()=>{const s=new Set(store.get(key));box.checked?s.add(i):s.delete(i);store.set(key,[...s])};
-    lab.append(box,el("span",text));li.append(lab);
-    if(kind==="steps")for(const [label,min] of times(text)){const b=el("button","⏱ Starta "+label,"tm");b.onclick=()=>startTimer(min,c.name);li.append(b)}
-    u.append(li)});
-  return u;
+const food = () => ALL.filter(r => r.recipe && !NOT_FOOD.includes(r.cat));
+
+/* Klotter */
+const burstPts = (n = 14, a = 49, b = 38) => Array.from({ length: n * 2 }, (_, i) => { const r = i % 2 ? b : a, t = Math.PI * i / n; return (50 + r * Math.sin(t)).toFixed(1) + "," + (50 - r * Math.cos(t)).toFixed(1); }).join(" ");
+const BURST = (cls, html) => `<span class="burst ${cls}" aria-hidden="true"><svg viewBox="0 0 100 100"><polygon points="${burstPts()}"/></svg><span>${html}</span></span>`;
+const SQUIG = `<svg class="squig" viewBox="0 0 120 14" aria-hidden="true"><path d="M3 8 Q 10 1 18 8 T 33 8 T 48 8 T 63 8 T 78 8 T 93 8 T 108 8 T 117 6"/></svg>`;
+const ARROW = `<svg class="arrow" viewBox="0 0 120 90" aria-hidden="true"><path d="M8 80 C 14 40, 46 8, 104 22"/><path d="M88 8 L105 22 L86 34"/></svg>`;
+const RING = `<svg class="ring" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="rp" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0"/></defs><circle cx="100" cy="100" r="96"/><text><textPath href="#rp">TESTAT ✺ OMTESTAT ✺ LAGAT IGEN ✺ </textPath></text><polygon class="ring-star" transform="translate(64 64) scale(.72)" points="${burstPts(10, 49, 30)}"/></svg>`;
+document.getElementById("logostar").setAttribute("points", burstPts(8, 48, 22));
+
+/* Mängden först i en ingrediensrad, t.ex. "2 dl", "1/2 tsp.", "400 g" */
+const QTY = /^((?:ca\.?\s*)?[\d½¼¾⅓⅔][\d½¼¾⅓⅔\/.,]*(?:\s*[–-]\s*[\d½¼¾⅓⅔\/.,]+)?(?:\s*(?:kg|g|hg|ml|cl|dl|l|msk|tsk|krm|st|port|pkt|förp|burk|burkar|klyftor|klyfta|knippe|nypa|tbsp|tsp|tablespoons?|teaspoons?|cups?|c|lbs?|oz|cloves?)\b\.?)?)\s+(.+)/i;
+function ingHTML(text) {
+  const m = text.match(QTY);
+  return m ? `<span class="q">${esc(m[1])}</span> ${esc(m[2])}` : esc(text);
 }
-function open(c){
-  const d=$("dlg");d.replaceChildren(pic(c),el("h2",c.name),el("div",(data.find(l=>l.cards.includes(c))||{}).name,"mut"));
-  const r=c.recipe;
-  if(r){if(r.portions)d.append(el("div",r.portions,"mut"));for(const [kind,title] of [["ingredients","Ingredienser"],["steps","Gör så här"]])if(r[kind].length)d.append(el("h3",title),checklist(c,kind,r[kind]));
-    const z=el("button","Nollställ bockar");z.onclick=()=>{store.set(c.id+"ingredients",[]);store.set(c.id+"steps",[]);d.querySelectorAll(".chk input").forEach(i=>i.checked=false)};d.append(z)}
-  c.links.forEach(u=>{const p=el("p");p.append(link(u,"Till receptet på "+new URL(u).hostname.replace("www.","")+" →"));d.append(p)});
-  if(!r&&!c.links.length)d.append(el("p","Receptet är inte utskrivet ännu.","mut"));
-  const x=el("button","Stäng");x.onclick=()=>d.close();d.onclose=place;d.append(el("p"),x);d.showModal();place();
+const ingName = t => { const m = t.match(QTY); return (m ? m[2] : t).replace(/\(.*?\)/g, "").split(",")[0].trim(); };
+
+/* Tider i ett steg blir knappar: "5 min", "4 to 5 minutes", "1 ½ timme", "2 hours" */
+function times(text) {
+  const re = /((?:\d+\s+)?1\/2|\d*\s*½|\d+(?:[.,]\d+)?)(?:\s*(?:[–-]|to|till)\s*\d+)?\s*(min(?:ut(?:er|es|s)?|s)?|tim(?:me|mar)?|hours?|hrs?)(?![a-zåäö])/gi;
+  return [...text.matchAll(re)].map(m => {
+    const n = m[1].trim(), h = /^(t|h)/i.test(m[2]);
+    const v = /(½|1\/2)$/.test(n) ? (parseInt(n.replace(/(½|1\/2)$/, "")) || 0) + .5 : parseFloat(n.replace(",", "."));
+    return [n + " " + (h ? "tim" : "min"), Math.round(v * (h ? 60 : 1))];
+  }).filter(x => x[1] > 0);
 }
-function render(){
-  const q=$("q").value.trim().toLowerCase(),out=$("out");out.replaceChildren();shown=[];
-  $("chips").replaceChildren(...["Alla",...data.map(l=>l.name)].map(n=>{const b=el("button",n);b.setAttribute("aria-pressed",n===cat);b.onclick=()=>{cat=n;render()};return b}));
-  data.filter(l=>cat==="Alla"||l.name===cat).forEach(l=>{
-    const cs=l.cards.filter(c=>(c.name+" "+c.labels.join(" ")).toLowerCase().includes(q));
-    if(!cs.length)return;shown.push(...cs);
-    const g=el("div",null,"grid");
-    cs.forEach(c=>{const b=el("button",null,"r");b.append(pic(c),el("b",c.name),el("span",c.labels.filter(Boolean).join(" · "),"mut"));b.onclick=()=>open(c);g.append(b)});
-    out.append(el("h2",l.name),g);
+const host = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return "länk"; } };
+
+function picture(r, { card = false } = {}) {
+  if (r.image) return `<img class="photo" src="${esc(r.image)}" alt="${card ? "" : esc(r.name)}" ${card ? 'loading="lazy"' : 'fetchpriority="high"'}>`;
+  const letter = (r.name.match(/\p{L}/u) || ["?"])[0].toUpperCase();
+  return `<div class="ph ${cc(r)}" aria-hidden="true"><span class="ph-l">${esc(letter)}</span>${card ? "" : '<span class="ph-n">Foto saknas</span>'}</div>`;
+}
+
+function card(r) {
+  const meta = r.recipe ? `${r.recipe.ingredients.filter(i => !i.startsWith("# ")).length} ingredienser / ${r.recipe.steps.length} steg` : "Länk till recept";
+  return `<li class="card ${cc(r)}"><a href="#/recept/${r.id}">
+    <div class="frame">${picture(r, { card: true })}</div>
+    <div class="cap"><span class="no">№ ${pad(r.no)}</span>
+      <h3>${esc(r.name)}</h3>
+      <p class="meta">${esc(r.cat)} / ${meta}${r.labels.length ? " / " + esc(r.labels.join(", ")) : ""}</p></div>
+  </a></li>`;
+}
+
+function setHead(title, description, ld) {
+  document.title = title;
+  document.querySelector('meta[name=description]').content = description;
+  $("#ld").textContent = JSON.stringify(ld, null, 2);
+}
+function setNav(which) {
+  document.querySelectorAll("[data-nav]").forEach(a => a.dataset.nav === which ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+}
+const randomRecipe = () => { const f = food(); location.hash = "#/recept/" + f[Math.floor(Math.random() * f.length)].id; };
+const site = () => location.href.split("#")[0];
+
+/* ======================= vyer ======================= */
+function renderHome() {
+  setNav("home");
+  setHead("Skafferiet: mat värd att laga igen", "Ett personligt receptregister med bockbara ingredienser, numrerade steg och äggklockor.", {
+    "@context": "https://schema.org", "@type": "WebSite", name: "Skafferiet", url: site() });
+  const f = food(), day = Math.floor(Date.now() / 864e5), pick = f[day % f.length] || ALL[0];
+  const newest = [...ALL].sort((a, b) => b.t - a.t).filter(r => r !== pick).slice(0, 5);
+  const words = [...new Set(f.flatMap(r => r.recipe.ingredients.filter(i => !i.startsWith("# ")).map(ingName)))]
+    .filter(w => w.length > 2 && w.length < 22 && w.split(" ").length <= 2);
+  const tickerWords = Array.from({ length: 18 }, (_, i) => words[(i * 37 + day) % words.length]).filter(Boolean);
+  const run = [...new Set(tickerWords)].map(w => esc(w) + "<i>✺</i>").join("");
+  const cnt = l => ALL.filter(r => r.cat === l.name).length;
+
+  $("#main").innerHTML = `
+  <section class="hero" aria-labelledby="hero-h">
+    <div class="wrap hero-grid">
+      <p class="issue mono"><span>Vol. 01</span><span>Ett personligt receptregister</span><span>${ALL.length} recept och fler</span></p>
+      <h1 id="hero-h" tabindex="-1">Mat värd att<br><em>laga</em> igen.</h1>
+      <div class="hero-copy">
+        <p>Recept som förtjänat en andra gång. Skrivna för att läsas från en mobil lutad mot fruktskålen.</p>
+        <button class="btn sun" type="button" id="spin">⚄&nbsp; Överraska mig</button>
+      </div>
+      <a class="pick ${cc(pick)}" href="#/recept/${pick.id}">
+        ${BURST("", "Kvällens<br>tips")}
+        <div class="pick-pic">${picture(pick, { card: true })}</div>
+        <div class="pick-cap">
+          <span class="mono">№ ${pad(pick.no)} / ${esc(pick.cat)}${pick.recipe ? " / " + pick.recipe.steps.length + " steg" : ""}</span>
+          <span class="pick-title">${esc(pick.name)}</span>
+          <span class="pick-go">Laga det här →</span>
+        </div>
+      </a>
+    </div>
+    <div class="spinner">${RING}</div>
+  </section>
+  <div class="ticker" aria-hidden="true"><div class="ticker-in">${run}${run}</div></div>
+
+  <section class="wrap block ways" aria-labelledby="ways-h">
+    <h2 class="label" id="ways-h"><b>01</b> Snabbvägar</h2>
+    <ul>${LISTS.map(l => `<li><a href="#/recept?kat=${encodeURIComponent(l.name)}">${esc(l.name)}<sup>${cnt(l)}</sup></a></li>`).join("")}</ul>
+  </section>
+
+  <section class="wrap block" aria-labelledby="new-h">
+    <div class="block-head"><h2 class="label" id="new-h"><b>02</b> Senast tillagt</h2><a class="more-link" href="#/recept">Alla ${ALL.length} recept →</a></div>
+    <ul class="grid feat">${newest.map(card).join("")}</ul>
+  </section>
+
+  <section class="fridge" aria-labelledby="fridge-h">
+    <div class="wrap fridge-in">
+      <h2 id="fridge-h">Vad behöver <em>användas upp?</em></h2>
+      <form id="fridge" role="search">
+        ${ARROW}
+        <label for="fq">Skriv en ingrediens</label>
+        <div class="row"><input id="fq" type="search" placeholder="linser, fetaost, majs…" autocomplete="off"><button class="btn" type="submit">Hitta recept</button></div>
+        <p class="hint">Söker igenom varenda ingredienslista, så inget blir bortglömt längst in i kylen.</p>
+      </form>
+    </div>
+  </section>
+
+  <section class="courses" aria-labelledby="cats-h">
+    <h2 class="label wrap" id="cats-h"><b>03</b> Bläddra efter kategori</h2>
+    <ul class="cats">${LISTS.map(l => `<li><a class="c${l.ci % 5}" href="#/recept?kat=${encodeURIComponent(l.name)}"><span class="ct">${String(cnt(l)).padStart(2, "0")}</span><span class="cn">${esc(l.name)}</span></a></li>`).join("")}</ul>
+  </section>`;
+  $("#spin").onclick = randomRecipe;
+  $("#fridge").onsubmit = e => { e.preventDefault(); location.hash = "#/recept?q=" + encodeURIComponent($("#fq").value.trim()); };
+}
+
+function matches(r, p) {
+  const hay = [r.name, r.cat, ...r.labels, ...(r.recipe ? r.recipe.ingredients : [])].join(" ").toLowerCase();
+  const words = (p.get("q") || "").toLowerCase().split(/[\s,]+/).filter(Boolean);
+  if (!words.every(w => hay.includes(w))) return false;
+  if (p.get("kat") && r.cat !== p.get("kat")) return false;
+  const labels = (p.get("etikett") || "").split(",").filter(Boolean);
+  if (!labels.every(l => r.labels.includes(l))) return false;
+  if (p.get("bara") && !r.recipe) return false;
+  return true;
+}
+
+function renderBrowse(p) {
+  setNav("recipes");
+  const labels = [...new Set(ALL.flatMap(r => r.labels))].sort((a, b) => a.localeCompare(b, "sv"));
+  const on = (p.get("etikett") || "").split(",");
+  const tog = (type, name, value, label, checked) => `<label class="tog"><input type="${type}" name="${name}" value="${esc(value)}" ${checked ? "checked" : ""}><span>${esc(label)}</span></label>`;
+  $("#main").innerHTML = `
+  <form id="bf" role="search" onsubmit="return false">
+    <section class="b-head">
+      <div class="wrap">
+        <div class="b-top">
+          <h1 tabindex="-1">Hela <em>skafferiet.</em></h1>
+          <p class="bigcount" aria-live="polite"><span id="count">0</span><small id="countlabel">recept</small></p>
+        </div>
+        <div class="bsearch">
+          <label for="bq">Sök på rätt, ingrediens eller etikett</label>
+          <input id="bq" name="q" type="search" value="${esc(p.get("q") || "")}" placeholder="orzo, linser, något starkt…" autocomplete="off">
+        </div>
+      </div>
+    </section>
+    <div class="filters"><div class="wrap">
+      <fieldset class="frow"><legend>Kategori</legend><div class="opts">
+        ${tog("radio", "kat", "", "Allt", !p.get("kat"))}${LISTS.map(l => tog("radio", "kat", l.name, l.name, p.get("kat") === l.name)).join("")}
+      </div></fieldset>
+      ${labels.length ? `<fieldset class="frow"><legend>Etikett</legend><div class="opts">${labels.map(l => tog("checkbox", "etikett", l, l, on.includes(l))).join("")}</div></fieldset>` : ""}
+      <fieldset class="frow"><legend>Visa</legend><div class="opts">
+        ${tog("checkbox", "bara", "1", "Bara utskrivna recept", p.get("bara"))}
+      </div></fieldset>
+      <div class="frow"><label for="sort" class="mono" style="line-height:44px">Sortera</label><div class="opts">
+        <select id="sort" name="sort">${[["ny", "Senast tillagda"], ["gammal", "Äldsta först"], ["az", "A till Ö"]].map(([v, l]) => `<option value="${v}" ${(p.get("sort") || "ny") === v ? "selected" : ""}>${l}</option>`).join("")}</select>
+        <button class="btn" type="button" id="clear" style="min-height:44px">Rensa allt</button>
+      </div></div>
+    </div></div>
+  </form>
+  <section class="wrap results" aria-label="Sökresultat"><div id="results"></div></section>`;
+  const form = $("#bf");
+  const update = () => {
+    if (!form.isConnected || !location.hash.startsWith("#/recept") || location.hash.startsWith("#/recept/")) return;
+    const fd = new FormData(form), np = new URLSearchParams();
+    if (fd.get("q").trim()) np.set("q", fd.get("q").trim());
+    if (fd.get("kat")) np.set("kat", fd.get("kat"));
+    const l = fd.getAll("etikett"); if (l.length) np.set("etikett", l.join(","));
+    if (fd.get("bara")) np.set("bara", "1");
+    if (fd.get("sort") !== "ny") np.set("sort", fd.get("sort"));
+    history.replaceState(null, "", "#/recept" + (np.toString() ? "?" + np : ""));
+    let list = ALL.filter(r => matches(r, np));
+    const s = np.get("sort") || "ny";
+    list.sort(s === "az" ? (a, b) => a.name.localeCompare(b.name, "sv") : s === "gammal" ? (a, b) => a.t - b.t : (a, b) => b.t - a.t);
+    $("#count").textContent = String(list.length).padStart(2, "0");
+    $("#countlabel").textContent = "recept";
+    $("#results").innerHTML = list.length
+      ? `<ul class="grid">${list.map(card).join("")}</ul>`
+      : `<div class="empty"><h2>Tomt i skafferiet.</h2><p>Prova färre ord eller ta bort ett filter.</p><button class="btn sun" type="button" onclick="location.hash='#/recept'">Visa allt</button></div>`;
+    setHead(`${np.get("q") ? "”" + np.get("q") + "”" : np.get("kat") || "Alla recept"} · Skafferiet`, `${list.length} recept${np.get("kat") ? " i " + np.get("kat") : ""}.`, {
+      "@context": "https://schema.org", "@type": "ItemList",
+      itemListElement: list.map((r, i) => ({ "@type": "ListItem", position: i + 1, url: site() + "#/recept/" + r.id })) });
+  };
+  form.addEventListener("input", update);
+  form.addEventListener("change", update);
+  $("#clear").onclick = () => { location.hash = "#/recept"; route(); };
+  update();
+}
+
+function recipeLD(r) {
+  const ld = { "@context": "https://schema.org", "@type": "Recipe", name: r.name, recipeCategory: r.cat,
+    datePublished: new Date(r.t).toISOString().slice(0, 10), author: { "@type": "Person", name: "Nikta" } };
+  if (r.recipe) {
+    ld.recipeIngredient = r.recipe.ingredients.filter(i => !i.startsWith("# "));
+    ld.recipeInstructions = r.recipe.steps.map((s, i) => ({ "@type": "HowToStep", position: i + 1, text: s }));
+    if (r.recipe.portions) ld.recipeYield = r.recipe.portions;
+  }
+  if (r.labels.length) ld.keywords = r.labels.join(", ");
+  if (r.image) ld.image = [new URL(r.image, site()).href];
+  return ld;
+}
+
+function renderRecipe(r) {
+  setNav("recipes");
+  setHead(`${r.name} · Skafferiet`, r.recipe ? `${r.name}: ${r.recipe.ingredients.filter(i => !i.startsWith("# ")).slice(0, 6).join(", ")}…` : r.name, recipeLD(r));
+  const R = r.recipe, keyI = r.id + "ingredients", keyS = r.id + "steps";
+  const related = ALL.filter(x => x !== r && x.cat === r.cat && x.recipe).sort(() => .5 - Math.random()).slice(0, 4);
+  const nIng = R ? R.ingredients.filter(i => !i.startsWith("# ")).length : 0;
+  const links = r.links.map(u => `<a class="tag" href="${esc(u)}" target="_blank" rel="noopener">Original på ${esc(host(u))} ↗</a>`).join("");
+
+  $("#main").innerHTML = `
+  <article aria-labelledby="rt">
+    <header class="r-hero ${cc(r)}">
+      <div class="r-title">
+        <nav class="crumbs mono" aria-label="Brödsmulor"><ol>
+          <li><a href="#/">Start</a></li>
+          <li><a href="#/recept?kat=${encodeURIComponent(r.cat)}">${esc(r.cat)}</a></li>
+          <li><span aria-current="page">№ ${pad(r.no)}</span></li>
+        </ol></nav>
+        <span class="no">№ ${pad(r.no)} / ${esc(r.cat)}</span>
+        <h1 id="rt" tabindex="-1">${esc(r.name)}</h1>
+        ${R && R.portions ? `<p class="intro">${esc(R.portions)}</p>` : ""}
+        <div class="tags">${r.labels.map(l => `<a class="tag" href="#/recept?etikett=${encodeURIComponent(l)}">${esc(l)}</a>`).join("")}${links}</div>
+      </div>
+      <figure class="r-pic" style="margin:0">${picture(r)}${R ? BURST("", `${R.steps.length}<small>steg</small>`) : ""}</figure>
+    </header>
+
+    ${R ? `
+    <div class="ticket"><div class="wrap ticket-in">
+      <dl>
+        <div><dt>Kategori</dt><dd>${esc(r.cat)}</dd></div>
+        <div><dt>Ingredienser</dt><dd>${nIng}</dd></div>
+        <div><dt>Steg</dt><dd>${R.steps.length}</dd></div>
+        ${R.portions ? `<div><dt>Mängd</dt><dd>${esc(R.portions)}</dd></div>` : ""}
+      </dl>
+      <div class="actions">
+        <button class="btn hot" type="button" id="cookbtn" aria-pressed="false">Matlagningsläge</button>
+        <a class="btn sun" href="#method" id="jump">Till stegen ↓</a>
+      </div>
+    </div></div>
+
+    <div class="r-body">
+      <section class="ing-col" aria-labelledby="ing-h"><div class="ing-in">
+        <h2 id="ing-h">Ingredienser</h2>${SQUIG}
+        <ul class="ing" id="ing">${R.ingredients.map((t, i) => t.startsWith("# ")
+          ? `<li style="border:0"><h3>${esc(t.slice(2))}</h3></li>`
+          : `<li><label><input type="checkbox" data-i="${i}"><span>${ingHTML(t)}</span></label></li>`).join("")}</ul>
+        <button class="btn" type="button" id="reset" style="margin-top:22px">Nollställ bockar</button>
+      </div></section>
+
+      <section class="method-col" aria-labelledby="method">
+        <h2 id="method" tabindex="-1">Gör så här</h2>${SQUIG}
+        <ol class="method" id="steps">
+          ${R.steps.map((s, i) => `<li id="steg-${i + 1}">
+            <span class="n" aria-hidden="true">${i + 1}</span>
+            <div>
+              <p><span class="vh">Steg ${i + 1}: </span>${esc(s)}</p>
+              <div class="tools">
+                <button type="button" data-done="${i}" aria-pressed="false">Markera klar</button>
+                ${times(s).map(([label, min]) => `<button type="button" data-timer="${min}" data-step="${i + 1}">⏱ ${esc(label)}</button>`).join("")}
+              </div>
+            </div>
+          </li>`).join("")}
+        </ol>
+      </section>
+    </div>` : `
+    <div class="wrap" style="padding:56px 24px">
+      <aside class="note" aria-labelledby="note-h"><h2 id="note-h">Inte utskrivet än</h2>
+        <p>${r.links.length ? "Receptet finns på länken ovan. " : ""}Lägg till checklistorna <b>Ingredienser</b> och <b>Gör så här</b> på Trello-kortet, så dyker receptet upp här efter nattens uppdatering.</p></aside>
+    </div>`}
+  </article>
+  ${related.length ? `<section class="wrap next" aria-labelledby="rel"><div class="block-head"><h2 class="label" id="rel"><b>→</b> Laga härnäst</h2></div><ul class="grid">${related.map(card).join("")}</ul></section>` : ""}`;
+
+  if (!R) return;
+  const drawIng = () => { const on = store.get(keyI); document.querySelectorAll("#ing input").forEach(b => b.checked = on.includes(+b.dataset.i)); };
+  drawIng();
+  $("#ing").onchange = e => { const s = new Set(store.get(keyI)), i = +e.target.dataset.i; e.target.checked ? s.add(i) : s.delete(i); store.set(keyI, [...s]); };
+  const drawSteps = () => {
+    const done = store.get(keyS); let current = false;
+    document.querySelectorAll("#steps>li").forEach((li, i) => {
+      const d = done.includes(i), b = li.querySelector("[data-done]");
+      li.classList.toggle("done", d);
+      b.setAttribute("aria-pressed", d); b.textContent = d ? "Klar ✓" : "Markera klar";
+      li.classList.toggle("current", !d && !current && (current = true));
+    });
+  };
+  drawSteps();
+  $("#reset").onclick = () => { store.set(keyI, []); store.set(keyS, []); drawIng(); drawSteps(); };
+  $("#steps").onclick = e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.done != null) {
+      const s = new Set(store.get(keyS)), i = +b.dataset.done;
+      s.has(i) ? s.delete(i) : s.add(i); store.set(keyS, [...s]); drawSteps();
+      if (document.body.classList.contains("cook")) { const c = $("#steps>li.current"); c && c.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    }
+    if (b.dataset.timer) startTimer(+b.dataset.timer, `Steg ${b.dataset.step}`);
+  };
+  $("#jump").onclick = e => { e.preventDefault(); $("#method").scrollIntoView({ behavior: "smooth" }); $("#method").focus({ preventScroll: true }); };
+  $("#cookbtn").onclick = () => setCook(!document.body.classList.contains("cook"));
+}
+
+function render404() {
+  setNav("");
+  setHead("Receptet hittades inte · Skafferiet", "Receptet hittades inte.", {});
+  $("#main").innerHTML = `<section class="b-head"><div class="wrap"><h1 tabindex="-1">Borta <em>i skafferiet.</em></h1><p style="margin-top:20px">Receptet finns inte längre. <a href="#/recept">Visa alla recept</a>.</p></div></section>`;
+}
+
+/* ======================= matlagningsläge + äggklockor ======================= */
+let wake = null;
+async function setCook(on) {
+  document.body.classList.toggle("cook", on);
+  const b = $("#cookbtn"); if (b) { b.setAttribute("aria-pressed", on); b.textContent = on ? "Avsluta matlagningsläge" : "Matlagningsläge"; }
+  try {
+    if (on && navigator.wakeLock) wake = await navigator.wakeLock.request("screen");
+    if (!on && wake) { wake.release(); wake = null; }
+  } catch (e) {}
+  if (on) { const c = $("#steps>li.current") || $("#rt"); c && c.scrollIntoView({ block: "center" }); }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && document.body.classList.contains("cook")) setCook(true); });
+
+let audio, timers = [];
+const say = t => { $("#announce").textContent = ""; setTimeout(() => $("#announce").textContent = t, 50); };
+function beep() {
+  if (!audio) return;
+  [0, .3, .6].forEach(t => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = 880; g.gain.value = .2;
+    o.connect(g); g.connect(audio.destination); o.start(audio.currentTime + t); o.stop(audio.currentTime + t + .18); });
+}
+function startTimer(min, label) {
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {}
+  const t = { end: Date.now() + min * 60000, label, el: document.createElement("button") };
+  t.el.type = "button"; t.el.title = "Tryck för att ta bort";
+  t.el.onclick = () => { t.el.remove(); timers = timers.filter(x => x !== t); };
+  $("#timers").append(t.el); timers.push(t); tick();
+  say(`Äggklocka för ${label.toLowerCase()} startad, ${min} minuter.`);
+}
+function tick() {
+  timers.forEach(t => {
+    const s = Math.max(0, Math.ceil((t.end - Date.now()) / 1000));
+    const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = String(s % 60).padStart(2, "0");
+    const left = `${h ? h + ":" + String(m).padStart(2, "0") : m}:${sec}`;
+    t.el.textContent = s ? `${t.label} · ${left} ✕` : `${t.label} · klart! ✕`;
+    t.el.setAttribute("aria-label", s ? `${t.label}, ${left} kvar. Ta bort` : `${t.label} är klart. Ta bort`);
+    if (!s) { t.el.className = "ring"; if (!t.rung) { t.rung = true; say(`${t.label} är klart.`); } if (!t.last || Date.now() - t.last > 5000) { t.last = Date.now(); beep(); } }
   });
-  if(data.length&&!shown.length)out.append(el("p","Inga recept matchar.","mut"));
 }
-$("q").oninput=render;
-$("rand").onclick=()=>{const food=shown.filter(c=>data.some(l=>!["Baka","Drinkar","Sås/Tillbehör"].includes(l.name)&&l.cards.includes(c)));const p=food.length?food:shown;if(p.length)open(p[Math.floor(Math.random()*p.length)])};
-fetch("data.json",{cache:"no-cache"}).then(r=>r.json()).then(j=>{data=j;$("status").textContent=data.reduce((n,l)=>n+l.cards.length,0)+" recept";render()}).catch(()=>{$("status").textContent="Kunde inte hämta recepten."});
-</script></body></html>
+setInterval(tick, 500);
+
+/* ======================= routing ======================= */
+function route() {
+  if (!ALL.length) return;
+  const [path, qs] = (location.hash.slice(1) || "/").split("?");
+  const parts = path.split("/").filter(Boolean);
+  if (document.body.classList.contains("cook")) setCook(false);
+  if (parts[0] === "recept" && parts[1]) { const r = ALL.find(x => x.id === parts[1]); r ? renderRecipe(r) : render404(); }
+  else if (parts[0] === "recept") renderBrowse(new URLSearchParams(qs || ""));
+  else renderHome();
+  window.scrollTo(0, 0);
+  const h = $("#main h1"); h && h.focus({ preventScroll: true });
+}
+$("#hsearch").onsubmit = e => { e.preventDefault(); location.hash = "#/recept?q=" + encodeURIComponent($("#hq").value.trim()); $("#hq").value = ""; };
+addEventListener("hashchange", route);
+fetch("data.json", { cache: "no-cache" }).then(r => r.json()).then(d => { prepare(d); route(); })
+  .catch(() => { $("#main").innerHTML = `<div class="wrap" style="padding:60px 24px"><p>Kunde inte hämta recepten. Ladda om sidan om en stund.</p></div>`; });
+</script>
+</body>
+</html>
