@@ -82,7 +82,29 @@ def seal(data, path):
 # Listor där kortens egna bilder visas (testar med Kött först). Bilder som heter "eget..." visas överallt.
 PHOTO_LISTS = {"Kött"}
 
+# Bilder från webben, nyckel = kortets id i Trello. De går före bilderna på korten.
+WEB_PHOTOS = json.load(open("photos.json", encoding="utf-8")) if os.path.exists("photos.json") else {}
+
+def fetch_public(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15", "Accept": "image/*"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return r.read()
+
+def seal_image(raw, name):
+    im = ImageOps.exif_transpose(Image.open(BytesIO(raw))).convert("RGB")
+    im.thumbnail((1600, 1600))
+    buf = BytesIO()
+    im.save(buf, "JPEG", quality=85)
+    path = "img/%s.bin" % name
+    seal(buf.getvalue(), "_site/" + path)
+    return path
+
 def photo(c, list_name):
+    if c["id"] in WEB_PHOTOS:
+        try:
+            return seal_image(fetch_public(WEB_PHOTOS[c["id"]]), "w" + c["id"])
+        except Exception as e:
+            print("Webbild gick inte att hämta:", c["name"], e)
     imgs = [a for a in c.get("attachments", []) if a.get("isUpload") and str(a.get("mimeType")).startswith("image/")]
     own = [a for a in imgs if a["name"].lower().startswith("eget")]
     if own:
@@ -92,14 +114,7 @@ def photo(c, list_name):
     else:
         return None
     try:
-        im = ImageOps.exif_transpose(Image.open(BytesIO(get(pick["url"].replace("https://trello.com/1/", "https://api.trello.com/1/")))))
-        im = im.convert("RGB")
-        im.thumbnail((1400, 1400))
-        buf = BytesIO()
-        im.save(buf, "JPEG", quality=82)
-        path = "img/%s.bin" % pick["id"]
-        seal(buf.getvalue(), "_site/" + path)
-        return path
+        return seal_image(get(pick["url"].replace("https://trello.com/1/", "https://api.trello.com/1/")), pick["id"])
     except Exception as e:
         print("Bild hoppades över:", c["name"], e)
         return None
