@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Skafferiet: mat värd att laga igen</title>
+<title>Larder: mat värd att laga igen</title>
 <meta name="description" content="Ett personligt receptregister med bockbara ingredienser, numrerade steg och äggklockor.">
 <meta name="theme-color" content="#1f3ff5">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -72,7 +72,7 @@ img{max-width:100%;display:block}
 /* ---------- Header ---------- */
 header.site{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:var(--rule)}
 .bar{display:flex;align-items:center;gap:28px;min-height:68px}
-.logo{display:flex;align-items:center;gap:6px;text-decoration:none;font:800 1.9rem/1 var(--display);font-variation-settings:"wdth" 75;letter-spacing:-.03em}
+.logo{display:flex;align-items:center;gap:6px;text-decoration:none;font:800 2rem/1 var(--display);font-variation-settings:"wdth" 75;letter-spacing:-.03em}
 .logo svg{width:26px;height:26px;fill:var(--tomato);stroke:var(--ink);stroke-width:5}
 nav.main ul{display:flex;gap:4px;list-style:none;margin:0;padding:0}
 nav.main a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;text-decoration:none;font-family:var(--mono);font-size:.82rem;text-transform:uppercase;letter-spacing:.06em}
@@ -181,7 +181,7 @@ nav.main a[aria-current=page]{background:var(--ink);color:var(--butter)}
 /* ---------- Footer ---------- */
 footer{background:var(--ink);color:var(--paper);overflow:hidden;margin-top:0}
 .f-top{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;padding-top:28px;font:500 .78rem var(--mono);text-transform:uppercase;letter-spacing:.06em}
-.f-word{font:800 clamp(4rem,17vw,16rem)/.74 var(--display);font-variation-settings:"wdth" 75;letter-spacing:-.05em;color:var(--butter);margin:28px 0 -.12em -.04em;white-space:nowrap}
+.f-word{font:800 clamp(7rem,27vw,25rem)/.74 var(--display);font-variation-settings:"wdth" 75;letter-spacing:-.05em;color:var(--butter);margin:28px 0 -.12em -.04em;white-space:nowrap}
 .f-word span{color:var(--tomato)}
 
 /* ---------- Browse ---------- */
@@ -313,7 +313,7 @@ body.cook .ing label{font-size:1.2rem}
 <a class="skip" href="#main">Hoppa till innehållet</a>
 <header class="site">
   <div class="wrap bar">
-    <a class="logo" href="#/" aria-label="Skafferiet, startsida"><span aria-hidden="true">Skafferiet</span><svg viewBox="0 0 100 100" aria-hidden="true"><polygon id="logostar"/></svg></a>
+    <a class="logo" href="#/" aria-label="Larder, startsida"><span aria-hidden="true">Larder</span><svg viewBox="0 0 100 100" aria-hidden="true"><polygon id="logostar"/></svg></a>
     <nav class="main" aria-label="Huvudmeny">
       <ul>
         <li><a href="#/" data-nav="home">Start</a></li>
@@ -330,8 +330,8 @@ body.cook .ing label{font-size:1.2rem}
 <main id="main" tabindex="-1"><div class="wrap" style="padding:60px 24px"><p class="mono">Hämtar recept…</p></div></main>
 <footer>
   <div class="wrap">
-    <div class="f-top"><span>Skafferiet / ett personligt receptregister</span><span>Lagat, testat, lagat igen</span><a href="#/recept">Alla recept →</a></div>
-    <div class="f-word" aria-hidden="true">Skafferiet<span>*</span></div>
+    <div class="f-top"><span>Larder / ett personligt receptregister</span><span>Lagat, testat, lagat igen</span><a href="#/recept">Alla recept →</a></div>
+    <div class="f-word" aria-hidden="true">Larder<span>*</span></div>
   </div>
 </footer>
 <div id="timers" aria-label="Äggklockor"></div>
@@ -425,8 +425,8 @@ const site = () => location.href.split("#")[0];
 /* ======================= vyer ======================= */
 function renderHome() {
   setNav("home");
-  setHead("Skafferiet: mat värd att laga igen", "Ett personligt receptregister med bockbara ingredienser, numrerade steg och äggklockor.", {
-    "@context": "https://schema.org", "@type": "WebSite", name: "Skafferiet", url: site() });
+  setHead("Larder: mat värd att laga igen", "Ett personligt receptregister med bockbara ingredienser, numrerade steg och äggklockor.", {
+    "@context": "https://schema.org", "@type": "WebSite", name: "Larder", url: site() });
   const f = food(), day = Math.floor(Date.now() / 864e5), pick = f[day % f.length] || ALL[0];
   const newest = [...ALL].sort((a, b) => b.t - a.t).filter(r => r !== pick).slice(0, 5);
   const words = [...new Set(f.flatMap(r => r.recipe.ingredients.filter(i => !i.startsWith("# ")).map(ingName)))]
@@ -551,7 +551,7 @@ function renderBrowse(p) {
     $("#results").innerHTML = list.length
       ? `<ul class="grid">${list.map(card).join("")}</ul>`
       : `<div class="empty"><h2>Tomt i skafferiet.</h2><p>Prova färre ord eller ta bort ett filter.</p><button class="btn sun" type="button" onclick="location.hash='#/recept'">Visa allt</button></div>`;
-    setHead(`${np.get("q") ? "”" + np.get("q") + "”" : np.get("kat") || "Alla recept"} · Skafferiet`, `${list.length} recept${np.get("kat") ? " i " + np.get("kat") : ""}.`, {
+    setHead(`${np.get("q") ? "”" + np.get("q") + "”" : np.get("kat") || "Alla recept"} · Larder`, `${list.length} recept${np.get("kat") ? " i " + np.get("kat") : ""}.`, {
       "@context": "https://schema.org", "@type": "ItemList",
       itemListElement: list.map((r, i) => ({ "@type": "ListItem", position: i + 1, url: site() + "#/recept/" + r.id })) });
   };
@@ -576,7 +576,7 @@ function recipeLD(r) {
 
 function renderRecipe(r) {
   setNav("recipes");
-  setHead(`${r.name} · Skafferiet`, r.recipe ? `${r.name}: ${r.recipe.ingredients.filter(i => !i.startsWith("# ")).slice(0, 6).join(", ")}…` : r.name, recipeLD(r));
+  setHead(`${r.name} · Larder`, r.recipe ? `${r.name}: ${r.recipe.ingredients.filter(i => !i.startsWith("# ")).slice(0, 6).join(", ")}…` : r.name, recipeLD(r));
   const R = r.recipe, keyI = r.id + "ingredients", keyS = r.id + "steps";
   const related = ALL.filter(x => x !== r && x.cat === r.cat && x.recipe).sort(() => .5 - Math.random()).slice(0, 4);
   const nIng = R ? R.ingredients.filter(i => !i.startsWith("# ")).length : 0;
@@ -675,7 +675,7 @@ function renderRecipe(r) {
 
 function render404() {
   setNav("");
-  setHead("Receptet hittades inte · Skafferiet", "Receptet hittades inte.", {});
+  setHead("Receptet hittades inte · Larder", "Receptet hittades inte.", {});
   $("#main").innerHTML = `<section class="b-head"><div class="wrap"><h1 tabindex="-1">Borta <em>i skafferiet.</em></h1><p style="margin-top:20px">Receptet finns inte längre. <a href="#/recept">Visa alla recept</a>.</p></div></section>`;
 }
 
