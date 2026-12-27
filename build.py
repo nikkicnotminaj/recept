@@ -80,7 +80,7 @@ def seal(data, path):
         f.write(iv + AESGCM(KEY).encrypt(iv, data, None))
 
 # Listor där kortens egna bilder visas (testar med Kött först). Bilder som heter "eget..." visas överallt.
-PHOTO_LISTS = {"Kött"}
+PHOTO_LISTS = set()   # t.ex. {"Kött"} för att visa kortens egna bilder i en lista
 
 # Bilder från webben, nyckel = kortets id i Trello. De går före bilderna på korten.
 WEB_PHOTOS = json.load(open("photos.json", encoding="utf-8")) if os.path.exists("photos.json") else {}
