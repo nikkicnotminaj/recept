@@ -122,7 +122,12 @@ def seal_image(raw, name):
     seal(buf.getvalue(), "_site/" + path)
     return path
 
+# Bilder avstängda tills vi bestämt hur de ska se ut. Sätt till True för att slå på igen.
+SHOW_PHOTOS = False
+
 def photo(c, list_name, links):
+    if not SHOW_PHOTOS:
+        return None
     m = BILD.search(c["desc"])
     for url in ([m.group(1).rstrip(")>].,")] if m else []) + ([WEB_PHOTOS[c["id"]]] if c["id"] in WEB_PHOTOS else []):
         try:
