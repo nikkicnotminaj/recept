@@ -1,5 +1,5 @@
 # Hämtar recept från Trello-tavlan och skriver sidan till mappen _site
-import base64, json, os, re, shutil, urllib.request
+import base64, json, os, re, shutil, urllib.parse, urllib.request
 from io import BytesIO
 
 WRITTEN = json.load(open("recipes.json", encoding="utf-8"))
@@ -86,6 +86,7 @@ PHOTO_LISTS = set()   # t.ex. {"Kött"} för att visa kortens egna bilder i en l
 WEB_PHOTOS = json.load(open("photos.json", encoding="utf-8")) if os.path.exists("photos.json") else {}
 
 def fetch_public(url):
+    url = urllib.parse.quote(url, safe=":/?&=,()%~+;@!$*'")   # å, é, – i adressen
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15", "Accept": "image/*"})
     with urllib.request.urlopen(req, timeout=60) as r:
         return r.read()
