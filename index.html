@@ -636,6 +636,7 @@ function renderRecipe(r) {
             </div>
           </li>`).join("")}
         </ol>
+        ${r.note ? `<aside class="note" aria-labelledby="note-h"><h2 id="note-h">Kockens tips</h2><p>${esc(r.note)}</p></aside>` : ""}
       </section>
     </div>` : `
     <div class="wrap" style="padding:56px 24px">

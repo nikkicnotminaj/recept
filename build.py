@@ -2,6 +2,8 @@
 import json, os, re, shutil, urllib.request
 
 WRITTEN = json.load(open("recipes.json", encoding="utf-8"))
+# Kockens tips, nyckel = kortets id i Trello
+NOTES = json.load(open("notes.json", encoding="utf-8")) if os.path.exists("notes.json") else {}
 
 def from_desc(desc):
     # Nya recept: skriv "Ingredienser" och "Gör så här" i kortets beskrivning, en rad per punkt
@@ -102,6 +104,7 @@ for l in lists:
             "labels": [x["name"] for x in c["labels"] if x["name"]],
             "links": list(dict.fromkeys(u for u in links if u.startswith("https://") and "trello.com" not in u)),
             "image": image,
+            "note": NOTES.get(c["id"]),
         })
     if recipes:
         out.append({"name": l["name"], "cards": recipes})
