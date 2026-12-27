@@ -113,12 +113,8 @@ def picture_from(url):
         raw, kind = fetch_public(img)
     return raw
 
-from riso import riso
-RISO = True   # alla bilder trycks om i riso-stil i kategorins färger
-
 def seal_image(raw, name, palette=0):
     im = ImageOps.exif_transpose(Image.open(BytesIO(raw))).convert("RGB")
-    im = riso(im, palette) if RISO else im
     im.thumbnail((1600, 1600))
     buf = BytesIO()
     im.save(buf, "JPEG", quality=85)
@@ -126,14 +122,39 @@ def seal_image(raw, name, palette=0):
     seal(buf.getvalue(), "_site/" + path)
     return path
 
+# Akvarellillustrationer från Canva. images.json: {kort-id: {"media": Canva-id, "url": tillfällig nedladdningslänk}}.
+# Varje bild hämtas en gång, får zine-touch, krypteras och sparas i cache/ (som arbetsflödet sparar i repot).
+ILLU = json.load(open("images.json", encoding="utf-8")) if os.path.exists("images.json") else {}
+os.makedirs("cache", exist_ok=True)
+CACHE_INDEX = json.load(open("cache/index.json")) if os.path.exists("cache/index.json") else {}
+KEY_ID = __import__("hashlib").sha256(KEY).hexdigest()[:12]
+
+def illustration(c, palette):
+    entry, cid = ILLU[c["id"]], c["id"]
+    cached = "cache/%s.bin" % cid
+    path = "img/i%s.bin" % cid
+    if CACHE_INDEX.get(cid) == [entry["media"], KEY_ID] and os.path.exists(cached):
+        shutil.copy(cached, "_site/" + path)
+        return path
+    try:
+        from zine import zine
+        im = zine(Image.open(BytesIO(fetch_public(entry["url"])[0])), palette)
+        buf = BytesIO()
+        im.save(buf, "JPEG", quality=86)
+        seal(buf.getvalue(), cached)
+        CACHE_INDEX[cid] = [entry["media"], KEY_ID]
+        shutil.copy(cached, "_site/" + path)
+        return path
+    except Exception as e:
+        print("Illustration gick inte att hämta:", c["name"], e)
+        return None
+
 # Bilder avstängda tills vi bestämt hur de ska se ut. Sätt till True för att slå på igen.
 SHOW_PHOTOS = False
-# Test: bara de här korten får bild medan vi provar riso-stilen
-TEST_PHOTOS = {"617c0487615ca286d9f87180", "65040934391792bed227353b", "651830783e28661e3a5b1fb7",
-               "669e8c5e3866e3ec036b64f6", "654751194241a17d7aac5c1d", "64c910a8fb723730687577e0", "6a53c3e4bb827758862f28c6"}
-
 def photo(c, list_name, links, palette=0):
-    if not SHOW_PHOTOS and c["id"] not in TEST_PHOTOS:
+    if c["id"] in ILLU:
+        return illustration(c, palette)
+    if not SHOW_PHOTOS:
         return None
     m = BILD.search(c["desc"])
     for url in ([m.group(1).rstrip(")>].,")] if m else []) + ([WEB_PHOTOS[c["id"]]] if c["id"] in WEB_PHOTOS else []):
@@ -204,4 +225,7 @@ for l in lists:
         out.append({"name": l["name"], "cards": recipes})
 
 seal(json.dumps(out, ensure_ascii=False).encode("utf-8"), "_site/data.bin")
+with open("cache/index.json", "w") as f:
+    json.dump(CACHE_INDEX, f, indent=1, sort_keys=True)
+print(sum(1 for l in out for c in l["cards"] if c["image"]), "bilder")
 print(sum(len(l["cards"]) for l in out), "recept")
