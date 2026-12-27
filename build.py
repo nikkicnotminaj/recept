@@ -85,11 +85,33 @@ PHOTO_LISTS = set()   # t.ex. {"Kött"} för att visa kortens egna bilder i en l
 # Bilder från webben, nyckel = kortets id i Trello. De går före bilderna på korten.
 WEB_PHOTOS = json.load(open("photos.json", encoding="utf-8")) if os.path.exists("photos.json") else {}
 
-def fetch_public(url):
-    url = urllib.parse.quote(url, safe=":/?&=,()%~+;@!$*'")   # å, é, – i adressen
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15", "Accept": "image/*"})
+UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15"
+# En rad "Bild: https://..." i kortets beskrivning väljer bilden (direkt bildadress eller en sida med bild)
+BILD = re.compile(r"^\W*bild\W*:?\W*(https?://\S+)", re.I | re.M)
+
+def fetch_public(url, want_html=False):
+    url = urllib.parse.quote(url, safe=":/?&=,()%~+;@!$*'#")   # å, é, – i adressen
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html" if want_html else "image/*"})
     with urllib.request.urlopen(req, timeout=60) as r:
-        return r.read()
+        return r.read(), r.headers.get_content_type()
+
+def og_image(page_url):
+    html = fetch_public(page_url, want_html=True)[0].decode("utf-8", "ignore")
+    for pat in (r'<meta[^>]+(?:property|name)=["\']og:image(?::secure_url)?["\'][^>]*content=["\']([^"\']+)',
+                r'<meta[^>]+content=["\']([^"\']+)["\'][^>]*(?:property|name)=["\']og:image'):
+        m = re.search(pat, html, re.I)
+        if m:
+            return urllib.parse.urljoin(page_url, m.group(1).replace("&amp;", "&"))
+    return None
+
+def picture_from(url):
+    raw, kind = fetch_public(url)
+    if not kind.startswith("image/"):          # en receptsida: ta sidans huvudbild
+        img = og_image(url)
+        if not img:
+            raise ValueError("hittade ingen bild på sidan")
+        raw, kind = fetch_public(img)
+    return raw
 
 def seal_image(raw, name):
     im = ImageOps.exif_transpose(Image.open(BytesIO(raw))).convert("RGB")
@@ -100,12 +122,13 @@ def seal_image(raw, name):
     seal(buf.getvalue(), "_site/" + path)
     return path
 
-def photo(c, list_name):
-    if c["id"] in WEB_PHOTOS:
+def photo(c, list_name, links):
+    m = BILD.search(c["desc"])
+    for url in ([m.group(1).rstrip(")>].,")] if m else []) + ([WEB_PHOTOS[c["id"]]] if c["id"] in WEB_PHOTOS else []):
         try:
-            return seal_image(fetch_public(WEB_PHOTOS[c["id"]]), "w" + c["id"])
+            return seal_image(picture_from(url), "w" + c["id"])
         except Exception as e:
-            print("Webbild gick inte att hämta:", c["name"], e)
+            print("Webbild gick inte att hämta:", c["name"], url, e)
     imgs = [a for a in c.get("attachments", []) if a.get("isUpload") and str(a.get("mimeType")).startswith("image/")]
     own = [a for a in imgs if a["name"].lower().startswith("eget")]
     if own:
@@ -113,6 +136,12 @@ def photo(c, list_name):
     elif list_name in PHOTO_LISTS and imgs:
         pick = next((a for a in imgs if a["id"] == c.get("idAttachmentCover")), imgs[0])
     else:
+        # Sist: huvudbilden på receptsidan som kortet länkar till
+        for url in links[:1]:
+            try:
+                return seal_image(picture_from(url), "w" + c["id"])
+            except Exception as e:
+                print("Ingen bild från länken:", c["name"], url, e)
         return None
     try:
         return seal_image(get(pick["url"].replace("https://trello.com/1/", "https://api.trello.com/1/")), pick["id"])
@@ -144,11 +173,12 @@ for l in lists:
     for c in (c for c in cards if c["idList"] == l["id"]):
         if re.match(r"!\[|https?:", c["name"]):
             continue
-        links = re.findall(r'https://[^\s\]\)"<>]+', c["desc"])
+        links = re.findall(r'https://[^\s\]\)"<>]+', BILD.sub("", c["desc"]))
         for a in c.get("attachments", []):
             if not a.get("isUpload"):
                 links.append(a["url"])
-        image = photo(c, l["name"])
+        links = [u for u in links if "trello.com" not in u]
+        image = photo(c, l["name"], links)
         recipes.append({
             "id": c["id"],
             "recipe": recipe_for(c),
