@@ -113,8 +113,12 @@ def picture_from(url):
         raw, kind = fetch_public(img)
     return raw
 
-def seal_image(raw, name):
+from riso import riso
+RISO = True   # alla bilder trycks om i riso-stil i kategorins färger
+
+def seal_image(raw, name, palette=0):
     im = ImageOps.exif_transpose(Image.open(BytesIO(raw))).convert("RGB")
+    im = riso(im, palette) if RISO else im
     im.thumbnail((1600, 1600))
     buf = BytesIO()
     im.save(buf, "JPEG", quality=85)
@@ -124,14 +128,17 @@ def seal_image(raw, name):
 
 # Bilder avstängda tills vi bestämt hur de ska se ut. Sätt till True för att slå på igen.
 SHOW_PHOTOS = False
+# Test: bara de här korten får bild medan vi provar riso-stilen
+TEST_PHOTOS = {"617c0487615ca286d9f87180", "65040934391792bed227353b", "651830783e28661e3a5b1fb7",
+               "669e8c5e3866e3ec036b64f6", "654751194241a17d7aac5c1d", "64c910a8fb723730687577e0", "6a53c3e4bb827758862f28c6"}
 
-def photo(c, list_name, links):
-    if not SHOW_PHOTOS:
+def photo(c, list_name, links, palette=0):
+    if not SHOW_PHOTOS and c["id"] not in TEST_PHOTOS:
         return None
     m = BILD.search(c["desc"])
     for url in ([m.group(1).rstrip(")>].,")] if m else []) + ([WEB_PHOTOS[c["id"]]] if c["id"] in WEB_PHOTOS else []):
         try:
-            return seal_image(picture_from(url), "w" + c["id"])
+            return seal_image(picture_from(url), "w" + c["id"], palette)
         except Exception as e:
             print("Webbild gick inte att hämta:", c["name"], url, e)
     imgs = [a for a in c.get("attachments", []) if a.get("isUpload") and str(a.get("mimeType")).startswith("image/")]
@@ -144,12 +151,12 @@ def photo(c, list_name, links):
         # Sist: huvudbilden på receptsidan som kortet länkar till
         for url in links[:1]:
             try:
-                return seal_image(picture_from(url), "w" + c["id"])
+                return seal_image(picture_from(url), "w" + c["id"], palette)
             except Exception as e:
                 print("Ingen bild från länken:", c["name"], url, e)
         return None
     try:
-        return seal_image(get(pick["url"].replace("https://trello.com/1/", "https://api.trello.com/1/")), pick["id"])
+        return seal_image(get(pick["url"].replace("https://trello.com/1/", "https://api.trello.com/1/")), pick["id"], palette)
     except Exception as e:
         print("Bild hoppades över:", c["name"], e)
         return None
@@ -183,7 +190,7 @@ for l in lists:
             if not a.get("isUpload"):
                 links.append(a["url"])
         links = [u for u in links if "trello.com" not in u]
-        image = photo(c, l["name"], links)
+        image = photo(c, l["name"], links, len(out))
         recipes.append({
             "id": c["id"],
             "recipe": recipe_for(c),
