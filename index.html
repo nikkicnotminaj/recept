@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Receptboken</title>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=DM+Mono&family=Newsreader&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#141414;--red:#e8341c;--blue:#2340c8;--pink:#ffb7c9;--yel:#ffd23f;--grn:#1f7a4d}
+@media(prefers-color-scheme:dark){:root{--bg:#141414;--ink:#f4f1ea}}
+:root[data-theme=light]{--bg:#fff;--ink:#141414}:root[data-theme=dark]{--bg:#141414;--ink:#f4f1ea}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 Newsreader,Georgia,serif}
+main{max-width:1040px;margin:auto;padding:24px 16px 60px}
+h1{font:400 clamp(2.8rem,11vw,7rem)/.95 'Bagel Fat One',sans-serif;color:var(--red);margin:0 0 18px}
+h2{font:400 2rem/1 'Bagel Fat One',sans-serif;margin:40px 0 14px;border-top:3px solid var(--ink);padding-top:14px}
+.mut,button,input,a{font-family:'DM Mono',monospace;font-size:.85rem}
+nav{position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:1;border-bottom:3px solid var(--ink)}
+input{width:100%;padding:10px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);margin-bottom:8px}
+button{cursor:pointer;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:5px 11px;white-space:nowrap}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button.main{background:var(--red);color:#fff;border-color:var(--red)}
+#chips{display:flex;gap:6px;overflow-x:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:20px 14px}
+.r{border:0;padding:0;text-align:left;white-space:normal;display:flex;flex-direction:column;gap:7px}
+.pic{aspect-ratio:4/5;width:100%;display:flex;align-items:center;justify-content:center;font:400 6rem 'Bagel Fat One',sans-serif;border:2px solid #141414}
+.c0{background:var(--red);color:var(--pink)}.c1{background:var(--blue);color:var(--yel)}.c2{background:var(--yel);color:var(--red)}.c3{background:var(--pink);color:var(--blue)}.c4{background:var(--grn);color:var(--pink)}
+.r:hover .pic{transform:rotate(-1.5deg)}.r b{font:400 1.2rem/1.2 Newsreader,serif}
+dialog{border:3px solid var(--ink);background:var(--bg);color:var(--ink);width:min(560px,94vw);max-height:90vh;padding:20px}
+dialog::backdrop{background:#000a}dialog h2{border:0;margin:14px 0 6px;padding:0}dialog .pic{aspect-ratio:16/8}
+a{color:var(--ink)}pre{white-space:pre-wrap;font:inherit;overflow-wrap:anywhere}
+img.pic{object-fit:cover}</style></head><body><main>
+<h1>Receptboken</h1><div class="mut" id="status">Hämtar recept…</div>
+<nav><input id="q" type="search" placeholder="Sök recept…" aria-label="Sök recept">
+<div id="chips"></div></nav><p><button class="main" id="rand">Vad ska vi äta?</button></p>
+<div id="out"></div></main><dialog id="dlg"></dialog>
+<script>
+let data=[],cat="Alla",shown=[];
+const $=id=>document.getElementById(id);
+const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
+const link=(u,t)=>{const a=el("a",t);a.href=u;a.target="_blank";a.rel="noopener";return a};
+function pic(c){if(c.image){const i=el("img",null,"pic");i.src=c.image;i.alt="";i.loading="lazy";return i}let n=0;for(const ch of c.name)n+=ch.charCodeAt(0);const p=el("span",(c.name.match(/\p{L}/u)||["?"])[0].toUpperCase(),"pic c"+n%5);p.setAttribute("aria-hidden","true");return p}
+function open(c){
+  const d=$("dlg");d.replaceChildren(pic(c),el("h2",c.name),el("div",(data.find(l=>l.cards.includes(c))||{}).name,"mut"));
+  c.links.forEach(u=>{const p=el("p");p.append(link(u,"Till receptet på "+new URL(u).hostname.replace("www.","")+" →"));d.append(p)});
+  if(!c.links.length)d.append(el("p","Receptet är inte utskrivet ännu.","mut"));
+  const x=el("button","Stäng");x.onclick=()=>d.close();d.append(el("p"),x);d.showModal();
+}
+function render(){
+  const q=$("q").value.trim().toLowerCase(),out=$("out");out.replaceChildren();shown=[];
+  $("chips").replaceChildren(...["Alla",...data.map(l=>l.name)].map(n=>{const b=el("button",n);b.setAttribute("aria-pressed",n===cat);b.onclick=()=>{cat=n;render()};return b}));
+  data.filter(l=>cat==="Alla"||l.name===cat).forEach(l=>{
+    const cs=l.cards.filter(c=>(c.name+" "+c.labels.join(" ")).toLowerCase().includes(q));
+    if(!cs.length)return;shown.push(...cs);
+    const g=el("div",null,"grid");
+    cs.forEach(c=>{const b=el("button",null,"r");b.append(pic(c),el("b",c.name),el("span",c.labels.join(" · "),"mut"));b.onclick=()=>open(c);g.append(b)});
+    out.append(el("h2",l.name),g);
+  });
+  if(data.length&&!shown.length)out.append(el("p","Inga recept matchar.","mut"));
+}
+$("q").oninput=render;
+$("rand").onclick=()=>{const food=shown.filter(c=>data.some(l=>!["Baka","Drinkar","Sås/Tillbehör"].includes(l.name)&&l.cards.includes(c)));const p=food.length?food:shown;if(p.length)open(p[Math.floor(Math.random()*p.length)])};
+fetch("data.json").then(r=>r.json()).then(j=>{data=j;$("status").textContent=data.reduce((n,l)=>n+l.cards.length,0)+" recept";render()}).catch(()=>{$("status").textContent="Kunde inte hämta recepten."});
+</script></body></html>
