@@ -1,6 +1,18 @@
 # Hämtar recept från Trello-tavlan och skriver sidan till mappen _site
 import json, os, re, shutil, urllib.request
 
+WRITTEN = json.load(open("recipes.json", encoding="utf-8"))
+
+def from_desc(desc):
+    # Nya recept: skriv "Ingredienser" och "Gör så här" i kortets beskrivning, en rad per punkt
+    parts, key = {"ingredients": [], "steps": []}, None
+    for line in desc.splitlines():
+        t = re.sub(r"^[\s\-*#>]+|^\d+\.\s+|[*:\s]+$", "", line.replace("\\", ""))
+        if t.lower() == "ingredienser": key = "ingredients"
+        elif t.lower() == "gör så här": key = "steps"
+        elif key and t: parts[key].append(t)
+    return parts if parts["ingredients"] or parts["steps"] else None
+
 BOARD = "U06EckAP"
 SKIP = {"Matsedel", "Idéer"}
 AUTH = 'OAuth oauth_consumer_key="%s", oauth_token="%s"' % (os.environ["TRELLO_KEY"], os.environ["TRELLO_TOKEN"])
@@ -37,6 +49,8 @@ for l in lists:
                 with open("_site/" + image, "wb") as f:
                     f.write(get(a["url"]))
         recipes.append({
+            "id": c["id"],
+            "recipe": from_desc(c["desc"]) or WRITTEN.get(c["id"]),
             "name": c["name"].split(" | ")[0],
             "labels": [x["name"] for x in c["labels"] if x["name"]],
             "links": list(dict.fromkeys(u for u in links if u.startswith("https://") and "trello.com" not in u)),

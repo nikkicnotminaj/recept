@@ -24,22 +24,46 @@ button.main{background:var(--red);color:#fff;border-color:var(--red)}
 dialog{border:3px solid var(--ink);background:var(--bg);color:var(--ink);width:min(560px,94vw);max-height:90vh;padding:20px}
 dialog::backdrop{background:#000a}dialog h2{border:0;margin:14px 0 6px;padding:0}dialog .pic{aspect-ratio:16/8}
 a{color:var(--ink)}pre{white-space:pre-wrap;font:inherit;overflow-wrap:anywhere}
-img.pic{object-fit:cover}</style></head><body><main>
+img.pic{object-fit:cover}.chk label{display:flex;gap:10px;padding:5px 0;cursor:pointer;align-items:baseline}.chk input{width:auto;margin:0;flex:none;accent-color:var(--red)}
+.chk input:checked+span{text-decoration:line-through;opacity:.5}.chk li{list-style:none;border-bottom:1px solid #8884}.chk{padding:0}.tm{margin:0 0 8px 28px}
+#timers{position:fixed;inset:auto 8px 8px 8px;margin:0;border:0;padding:0;background:none;overflow:visible;display:flex;flex-wrap:wrap;gap:6px}#timers button{background:var(--yel);color:#141414;font-size:1rem}#timers button.done{background:var(--red);color:#fff}
+h3{font:400 1.4rem 'Bagel Fat One',sans-serif;margin:22px 0 6px}</style></head><body><main>
 <h1>Receptboken</h1><div class="mut" id="status">Hämtar recept…</div>
 <nav><input id="q" type="search" placeholder="Sök recept…" aria-label="Sök recept">
 <div id="chips"></div></nav><p><button class="main" id="rand">Vad ska vi äta?</button></p>
-<div id="out"></div></main><dialog id="dlg"></dialog>
+<div id="out"></div></main><dialog id="dlg"></dialog><div id="timers" popover="manual"></div>
 <script>
 let data=[],cat="Alla",shown=[];
 const $=id=>document.getElementById(id);
 const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
 const link=(u,t)=>{const a=el("a",t);a.href=u;a.target="_blank";a.rel="noopener";return a};
 function pic(c){if(c.image){const i=el("img",null,"pic");i.src=c.image;i.alt="";i.loading="lazy";return i}let n=0;for(const ch of c.name)n+=ch.charCodeAt(0);const p=el("span",(c.name.match(/\p{L}/u)||["?"])[0].toUpperCase(),"pic c"+n%5);p.setAttribute("aria-hidden","true");return p}
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return []}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let audio,timers=[],lock;
+function beep(){if(!audio)return;[0,.35,.7].forEach(t=>{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;g.gain.value=.25;o.connect(g);g.connect(audio.destination);o.start(audio.currentTime+t);o.stop(audio.currentTime+t+.2)})}
+function place(){const t=$("timers"),d=$("dlg");(d.open?d:document.body).append(t);if(!t.showPopover)return;try{t.hidePopover()}catch(e){}if(timers.length)t.showPopover()}
+function startTimer(min,name){audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume();
+  const t={end:Date.now()+min*60000,b:el("button")};t.name=name;t.b.title="Tryck för att ta bort";t.b.onclick=()=>{t.b.remove();timers=timers.filter(x=>x!==t);place()};
+  $("timers").append(t.b);timers.push(t);place();tick();navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>lock=l,()=>{})}
+function tick(){timers.forEach(t=>{const s=Math.max(0,Math.ceil((t.end-Date.now())/1000));t.b.textContent=(s?Math.floor(s/60)+":"+String(s%60).padStart(2,"0"):"KLART!")+" · "+t.name+" ✕";if(!s){t.b.className="done";if(!t.rang||Date.now()-t.rang>4000){t.rang=Date.now();beep()}}})}
+setInterval(tick,500);
+function checklist(c,kind,items){
+  const key=c.id+kind,on=store.get(key),u=el("ul",null,"chk");
+  items.forEach((text,i)=>{const li=el("li"),lab=el("label"),box=el("input");box.type="checkbox";box.checked=on.includes(i);
+    box.onchange=()=>{const s=new Set(store.get(key));box.checked?s.add(i):s.delete(i);store.set(key,[...s])};
+    lab.append(box,el("span",text));li.append(lab);
+    if(kind==="steps")for(const m of text.matchAll(/(\d+)(?:\s*[–-]\s*\d+)?\s*(min|tim)/g)){const min=m[1]*(m[2]==="tim"?60:1),b=el("button","⏱ Starta "+min+" min","tm");b.onclick=()=>startTimer(min,c.name);li.append(b)}
+    u.append(li)});
+  return u;
+}
 function open(c){
   const d=$("dlg");d.replaceChildren(pic(c),el("h2",c.name),el("div",(data.find(l=>l.cards.includes(c))||{}).name,"mut"));
+  const r=c.recipe;
+  if(r){if(r.portions)d.append(el("div",r.portions,"mut"));d.append(el("h3","Ingredienser"),checklist(c,"ingredients",r.ingredients),el("h3","Gör så här"),checklist(c,"steps",r.steps));
+    const z=el("button","Nollställ bockar");z.onclick=()=>{store.set(c.id+"ingredients",[]);store.set(c.id+"steps",[]);d.querySelectorAll(".chk input").forEach(i=>i.checked=false)};d.append(z)}
   c.links.forEach(u=>{const p=el("p");p.append(link(u,"Till receptet på "+new URL(u).hostname.replace("www.","")+" →"));d.append(p)});
-  if(!c.links.length)d.append(el("p","Receptet är inte utskrivet ännu.","mut"));
-  const x=el("button","Stäng");x.onclick=()=>d.close();d.append(el("p"),x);d.showModal();
+  if(!r&&!c.links.length)d.append(el("p","Receptet är inte utskrivet ännu.","mut"));
+  const x=el("button","Stäng");x.onclick=()=>d.close();d.onclose=place;d.append(el("p"),x);d.showModal();place();
 }
 function render(){
   const q=$("q").value.trim().toLowerCase(),out=$("out");out.replaceChildren();shown=[];
@@ -48,7 +72,7 @@ function render(){
     const cs=l.cards.filter(c=>(c.name+" "+c.labels.join(" ")).toLowerCase().includes(q));
     if(!cs.length)return;shown.push(...cs);
     const g=el("div",null,"grid");
-    cs.forEach(c=>{const b=el("button",null,"r");b.append(pic(c),el("b",c.name),el("span",c.labels.join(" · "),"mut"));b.onclick=()=>open(c);g.append(b)});
+    cs.forEach(c=>{const b=el("button",null,"r");b.append(pic(c),el("b",c.name),el("span",[c.recipe?"✓ utskrivet":"",...c.labels].filter(Boolean).join(" · "),"mut"));b.onclick=()=>open(c);g.append(b)});
     out.append(el("h2",l.name),g);
   });
   if(data.length&&!shown.length)out.append(el("p","Inga recept matchar.","mut"));
