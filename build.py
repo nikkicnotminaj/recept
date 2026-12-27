@@ -1,5 +1,6 @@
 # Hämtar recept från Trello-tavlan och skriver sidan till mappen _site
-import json, os, re, shutil, urllib.request
+import base64, json, os, re, shutil, urllib.request
+from io import BytesIO
 
 WRITTEN = json.load(open("recipes.json", encoding="utf-8"))
 # Kockens tips, nyckel = kortets id i Trello
@@ -62,6 +63,47 @@ def recipe_for(card):
     r = {key: own[key] or other.get(key) or ([] if key != "portions" else None) for key in own}
     return r if r["ingredients"] or r["steps"] else None
 
+# Lösenordsskydd: allt som publiceras krypteras med lösenordet (GitHub-secret SITE_PASSWORD)
+PASSWORD = os.environ.get("SITE_PASSWORD", "")
+if not PASSWORD:
+    raise SystemExit("SITE_PASSWORD saknas. Lägg in lösenordet som secret i GitHub. Inget publicerades.")
+from PIL import Image, ImageOps
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+SALT, ITER = b"larder-nikkicnotminaj-v1", 250000   # samma värden finns i index.html
+KEY = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=SALT, iterations=ITER).derive(PASSWORD.encode())
+
+def seal(data, path):
+    iv = os.urandom(12)
+    with open(path, "wb") as f:
+        f.write(iv + AESGCM(KEY).encrypt(iv, data, None))
+
+# Listor där kortens egna bilder visas (testar med Kött först). Bilder som heter "eget..." visas överallt.
+PHOTO_LISTS = {"Kött"}
+
+def photo(c, list_name):
+    imgs = [a for a in c.get("attachments", []) if a.get("isUpload") and str(a.get("mimeType")).startswith("image/")]
+    own = [a for a in imgs if a["name"].lower().startswith("eget")]
+    if own:
+        pick = own[0]
+    elif list_name in PHOTO_LISTS and imgs:
+        pick = next((a for a in imgs if a["id"] == c.get("idAttachmentCover")), imgs[0])
+    else:
+        return None
+    try:
+        im = ImageOps.exif_transpose(Image.open(BytesIO(get(pick["url"].replace("https://trello.com/1/", "https://api.trello.com/1/")))))
+        im = im.convert("RGB")
+        im.thumbnail((1400, 1400))
+        buf = BytesIO()
+        im.save(buf, "JPEG", quality=82)
+        path = "img/%s.bin" % pick["id"]
+        seal(buf.getvalue(), "_site/" + path)
+        return path
+    except Exception as e:
+        print("Bild hoppades över:", c["name"], e)
+        return None
+
 BOARD = "U06EckAP"
 SKIP = {"Matsedel", "Idéer"}
 AUTH = 'OAuth oauth_consumer_key="%s", oauth_token="%s"' % (os.environ["TRELLO_KEY"], os.environ["TRELLO_TOKEN"])
@@ -77,7 +119,7 @@ def api(path):
 os.makedirs("_site/img", exist_ok=True)
 shutil.copy("index.html", "_site/index.html")
 lists = api("lists?fields=name")
-cards = api("cards?fields=name,desc,labels,idList&attachments=true&checklists=all")
+cards = api("cards?fields=name,desc,labels,idList,idAttachmentCover&attachments=true&checklists=all")
 out = []
 for l in lists:
     if l["name"] in SKIP:
@@ -87,16 +129,10 @@ for l in lists:
         if re.match(r"!\[|https?:", c["name"]):
             continue
         links = re.findall(r'https://[^\s\]\)"<>]+', c["desc"])
-        image = None
         for a in c.get("attachments", []):
             if not a.get("isUpload"):
                 links.append(a["url"])
-            # Bara egna foton publiceras: döp bilagan så att namnet börjar med "eget"
-            elif a["name"].lower().startswith("eget") and str(a.get("mimeType")).startswith("image/") and not image:
-                ext = a["mimeType"].split("/")[1]
-                image = "img/%s.%s" % (a["id"], ext)
-                with open("_site/" + image, "wb") as f:
-                    f.write(get(a["url"]))
+        image = photo(c, l["name"])
         recipes.append({
             "id": c["id"],
             "recipe": recipe_for(c),
@@ -109,6 +145,5 @@ for l in lists:
     if recipes:
         out.append({"name": l["name"], "cards": recipes})
 
-with open("_site/data.json", "w", encoding="utf-8") as f:
-    json.dump(out, f, ensure_ascii=False)
+seal(json.dumps(out, ensure_ascii=False).encode("utf-8"), "_site/data.bin")
 print(sum(len(l["cards"]) for l in out), "recept")

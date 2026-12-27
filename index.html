@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Larder: yalla, här är våra recept</title>
 <meta name="description" content="Ett personligt receptregister med bockbara ingredienser, numrerade steg och äggklockor.">
+<meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#1f3ff5">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -88,6 +89,19 @@ nav.main a[aria-current=page]{background:var(--ink);color:var(--butter)}
 .ph{position:relative;width:100%;height:100%;min-height:100%;overflow:hidden;container-type:size;background:radial-gradient(circle,var(--dot) 1.7px,transparent 2px) 0 0/11px 11px,var(--bg);color:var(--fg)}
 .ph-l{position:absolute;right:.06em;bottom:-.2em;font:800 min(70cqw,88cqh)/1 var(--display);font-variation-settings:"wdth" 75;color:var(--fg)}
 .ph-n{position:absolute;left:12px;top:12px;font:500 .7rem var(--mono);text-transform:uppercase;letter-spacing:.06em;background:var(--paper);color:var(--ink);border:2px solid var(--ink);padding:3px 7px}
+
+.frame,.pick-pic{position:relative;overflow:hidden}
+.photo.enc{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}
+.photo.enc.in{opacity:1}
+.lock{min-height:calc(100vh - 71px);padding-bottom:90px}
+.lock h1{font-size:clamp(4rem,13vw,12rem);line-height:.8;letter-spacing:-.035em;margin:0 0 40px}
+.lock h1 em{color:var(--pink)}
+.lock form{max-width:560px;color:#fff}
+.lock .row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin:6px 0 16px}
+.lock input[type=password]{flex:1 1 240px;font:400 2rem/1.2 var(--serif);background:transparent;border:0;border-bottom:4px solid var(--butter);color:#fff;padding:6px 0;border-radius:0}
+.lock .rem{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+.lock .rem input{width:20px;height:20px;accent-color:var(--butter);margin:0}
+.lock .msg{color:var(--pink);font-weight:700;min-height:1.6em}
 
 /* ---------- Home: hero ---------- */
 .hero{position:relative;background:var(--cobalt);color:var(--butter);padding:44px 0 0;border-bottom:var(--rule)}
@@ -330,7 +344,7 @@ body.cook .ing label{font-size:1.2rem}
 <main id="main" tabindex="-1"><div class="wrap" style="padding:60px 24px"><p class="mono">Hämtar recept…</p></div></main>
 <footer>
   <div class="wrap">
-    <div class="f-top"><span>Larder / ett personligt receptregister</span><span>Lagat, testat, lagat igen</span><a href="#/recept">Alla recept →</a></div>
+    <div class="f-top"><span>Larder / ett personligt receptregister</span><span>Lagat, testat, lagat igen</span><span><a href="#/recept">Alla recept →</a> &nbsp; <a href="#" id="lockout">Logga ut</a></span></div>
     <div class="f-word" aria-hidden="true">Larder<span>*</span></div>
   </div>
 </footer>
@@ -396,9 +410,9 @@ function times(text) {
 const host = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return "länk"; } };
 
 function picture(r, { card = false } = {}) {
-  if (r.image) return `<img class="photo" src="${esc(r.image)}" alt="${card ? "" : esc(r.name)}" ${card ? 'loading="lazy"' : 'fetchpriority="high"'}>`;
   const letter = (r.name.match(/\p{L}/u) || ["?"])[0].toUpperCase();
-  return `<div class="ph ${cc(r)}" aria-hidden="true"><span class="ph-l">${esc(letter)}</span>${card ? "" : '<span class="ph-n">Foto saknas</span>'}</div>`;
+  const ph = `<div class="ph ${cc(r)}" aria-hidden="true"><span class="ph-l">${esc(letter)}</span>${card || r.image ? "" : '<span class="ph-n">Foto saknas</span>'}</div>`;
+  return r.image ? ph + `<img class="photo enc" data-enc="${esc(r.image)}" alt="${card ? "" : esc(r.name)}">` : ph;
 }
 
 function card(r) {
@@ -570,7 +584,6 @@ function recipeLD(r) {
     if (r.recipe.portions) ld.recipeYield = r.recipe.portions;
   }
   if (r.labels.length) ld.keywords = r.labels.join(", ");
-  if (r.image) ld.image = [new URL(r.image, site()).href];
   return ld;
 }
 
@@ -734,8 +747,72 @@ function route() {
 }
 $("#hsearch").onsubmit = e => { e.preventDefault(); location.hash = "#/recept?q=" + encodeURIComponent($("#hq").value.trim()); $("#hq").value = ""; };
 addEventListener("hashchange", route);
-fetch("data.json", { cache: "no-cache" }).then(r => r.json()).then(d => { prepare(d); route(); })
-  .catch(() => { $("#main").innerHTML = `<div class="wrap" style="padding:60px 24px"><p>Kunde inte hämta recepten. Ladda om sidan om en stund.</p></div>`; });
+
+/* ======================= lås ======================= */
+const SALT = "larder-nikkicnotminaj-v1", ITER = 250000, KEYSTORE = "larder:key";   // samma värden som i build.py
+let KEY = null;
+async function openFile(path) {
+  const r = await fetch(path, { cache: "no-cache" });
+  if (!r.ok) throw new Error("saknas");
+  const buf = new Uint8Array(await r.arrayBuffer());
+  return crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(0, 12) }, KEY, buf.slice(12));
+}
+async function loadData() {
+  const d = JSON.parse(new TextDecoder().decode(await openFile("data.bin")));
+  prepare(d); route();
+}
+const imgs = new Map();
+function hydrate() {
+  if (!KEY) return;
+  document.querySelectorAll("img[data-enc]:not([src])").forEach(im => {
+    const p = im.dataset.enc;
+    if (!imgs.has(p)) imgs.set(p, openFile(p).then(b => URL.createObjectURL(new Blob([b], { type: "image/jpeg" }))));
+    im.setAttribute("src", "data:,");
+    imgs.get(p).then(u => { im.onload = () => im.classList.add("in"); im.src = u; }).catch(() => im.remove());
+  });
+}
+new MutationObserver(hydrate).observe($("#main"), { childList: true, subtree: true });
+
+function showLock(msg = "") {
+  $("#main").innerHTML = `
+  <section class="hero lock" aria-labelledby="lock-h">
+    <div class="wrap">
+      <p class="issue mono"><span>Privat</span><span>Bara för Nikta &amp; Anja</span></p>
+      <h1 id="lock-h" tabindex="-1">Knacka <em>på.</em></h1>
+      <form id="lockf">
+        <label class="mono" for="pw">Lösenord</label>
+        <div class="row"><input id="pw" type="password" autocomplete="current-password" required><button class="btn sun" type="submit">Lås upp</button></div>
+        <label class="rem"><input type="checkbox" id="rem" checked> Kom ihåg mig på den här enheten</label>
+        <p class="msg" id="lockmsg" role="alert">${esc(msg)}</p>
+      </form>
+    </div>
+  </section>`;
+  $("#pw").focus();
+  $("#lockf").onsubmit = async e => {
+    e.preventDefault();
+    const b = e.target.querySelector("button"); b.disabled = true; $("#lockmsg").textContent = "Låser upp…";
+    try {
+      const base = await crypto.subtle.importKey("raw", new TextEncoder().encode($("#pw").value), "PBKDF2", false, ["deriveKey"]);
+      KEY = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: new TextEncoder().encode(SALT), iterations: ITER, hash: "SHA-256" },
+        base, { name: "AES-GCM", length: 256 }, true, ["decrypt"]);
+      const remember = $("#rem").checked;
+      await loadData();
+      if (remember) try { localStorage.setItem(KEYSTORE, JSON.stringify(await crypto.subtle.exportKey("jwk", KEY))); } catch (e) {}
+    } catch (err) {
+      KEY = null; b.disabled = false;
+      $("#lockmsg").textContent = "Fel lösenord, försök igen."; $("#pw").select();
+    }
+  };
+}
+$("#lockout").onclick = e => { e.preventDefault(); try { localStorage.removeItem(KEYSTORE); } catch (x) {} KEY = null; ALL = []; LISTS = []; location.hash = "#/"; showLock(); };
+
+(async () => {
+  try {
+    const saved = localStorage.getItem(KEYSTORE);
+    if (saved) { KEY = await crypto.subtle.importKey("jwk", JSON.parse(saved), { name: "AES-GCM" }, true, ["decrypt"]); await loadData(); return; }
+  } catch (e) { KEY = null; try { localStorage.removeItem(KEYSTORE); } catch (x) {} }
+  showLock();
+})();
 </script>
 </body>
 </html>
