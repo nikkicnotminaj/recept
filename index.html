@@ -79,5 +79,5 @@ function render(){
 }
 $("q").oninput=render;
 $("rand").onclick=()=>{const food=shown.filter(c=>data.some(l=>!["Baka","Drinkar","Sås/Tillbehör"].includes(l.name)&&l.cards.includes(c)));const p=food.length?food:shown;if(p.length)open(p[Math.floor(Math.random()*p.length)])};
-fetch("data.json").then(r=>r.json()).then(j=>{data=j;$("status").textContent=data.reduce((n,l)=>n+l.cards.length,0)+" recept";render()}).catch(()=>{$("status").textContent="Kunde inte hämta recepten."});
+fetch("data.json",{cache:"no-cache"}).then(r=>r.json()).then(j=>{data=j;$("status").textContent=data.reduce((n,l)=>n+l.cards.length,0)+" recept";render()}).catch(()=>{$("status").textContent="Kunde inte hämta recepten."});
 </script></body></html>
