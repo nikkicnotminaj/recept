@@ -87,7 +87,7 @@ WEB_PHOTOS = json.load(open("photos.json", encoding="utf-8")) if os.path.exists(
 
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15"
 # En rad "Bild: https://..." i kortets beskrivning väljer bilden (direkt bildadress eller en sida med bild)
-BILD = re.compile(r"^\W*bild\W*:?\W*(https?://\S+)", re.I | re.M)
+BILD = re.compile(r"^\W*bild\W*:?\W*\[?(https?://[^\s\]\)<>]+)[^\n]*", re.I | re.M)
 
 def fetch_public(url, want_html=False):
     url = urllib.parse.quote(url, safe=":/?&=,()%~+;@!$*'#")   # å, é, – i adressen
