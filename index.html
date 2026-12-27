@@ -25,7 +25,7 @@ dialog{border:3px solid var(--ink);background:var(--bg);color:var(--ink);width:m
 dialog::backdrop{background:#000a}dialog h2{border:0;margin:14px 0 6px;padding:0}dialog .pic{aspect-ratio:16/8}
 a{color:var(--ink)}pre{white-space:pre-wrap;font:inherit;overflow-wrap:anywhere}
 img.pic{object-fit:cover}.chk label{display:flex;gap:10px;padding:5px 0;cursor:pointer;align-items:baseline}.chk input{width:auto;margin:0;flex:none;accent-color:var(--red)}
-.chk input:checked+span{text-decoration:line-through;opacity:.5}.chk li{list-style:none;border-bottom:1px solid #8884}.chk{padding:0}.tm{margin:0 0 8px 28px}
+.chk input:checked+span{text-decoration:line-through;opacity:.5}.chk li{list-style:none;border-bottom:1px solid #8884}.chk{padding:0}.chk li.sub{border:0;font-weight:700;margin-top:12px}.tm{margin:0 0 8px 28px}
 #timers{position:fixed;inset:auto 8px 8px 8px;margin:0;border:0;padding:0;background:none;overflow:visible;display:flex;flex-wrap:wrap;gap:6px}#timers button{background:var(--yel);color:#141414;font-size:1rem}#timers button.done{background:var(--red);color:#fff}
 h3{font:400 1.4rem 'Bagel Fat One',sans-serif;margin:22px 0 6px}</style></head><body><main>
 <h1>Receptboken</h1><div class="mut" id="status">Hämtar recept…</div>
@@ -47,19 +47,25 @@ function startTimer(min,name){audio=audio||new (window.AudioContext||window.webk
   $("timers").append(t.b);timers.push(t);place();tick();navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>lock=l,()=>{})}
 function tick(){timers.forEach(t=>{const s=Math.max(0,Math.ceil((t.end-Date.now())/1000));t.b.textContent=(s?Math.floor(s/60)+":"+String(s%60).padStart(2,"0"):"KLART!")+" · "+t.name+" ✕";if(!s){t.b.className="done";if(!t.rang||Date.now()-t.rang>4000){t.rang=Date.now();beep()}}})}
 setInterval(tick,500);
+function times(text){
+  const re=/((?:\d+\s+)?1\/2|\d*\s*½|\d+(?:[.,]\d+)?)(?:\s*(?:[–-]|to|till)\s*\d+)?\s*(min(?:ut(?:er|es|s)?|s)?|tim(?:me|mar)?|hours?|hrs?)(?![a-zåäö])/gi;
+  return [...text.matchAll(re)].map(m=>{const n=m[1].trim(),h=/^(t|h)/i.test(m[2]);
+    const v=(/(½|1\/2)$/.test(n)?(parseInt(n.replace(/(½|1\/2)$/,""))||0)+.5:parseFloat(n.replace(",",".")));
+    return [n+" "+(h?"tim":"min"),Math.round(v*(h?60:1))]}).filter(x=>x[1]>0);
+}
 function checklist(c,kind,items){
   const key=c.id+kind,on=store.get(key),u=el("ul",null,"chk");
-  items.forEach((text,i)=>{const li=el("li"),lab=el("label"),box=el("input");box.type="checkbox";box.checked=on.includes(i);
+  items.forEach((text,i)=>{if(text.startsWith("# ")){u.append(el("li",text.slice(2),"sub"));return}const li=el("li"),lab=el("label"),box=el("input");box.type="checkbox";box.checked=on.includes(i);
     box.onchange=()=>{const s=new Set(store.get(key));box.checked?s.add(i):s.delete(i);store.set(key,[...s])};
     lab.append(box,el("span",text));li.append(lab);
-    if(kind==="steps")for(const m of text.matchAll(/(\d+)(?:\s*[–-]\s*\d+)?\s*(min|tim)/g)){const min=m[1]*(m[2]==="tim"?60:1),b=el("button","⏱ Starta "+min+" min","tm");b.onclick=()=>startTimer(min,c.name);li.append(b)}
+    if(kind==="steps")for(const [label,min] of times(text)){const b=el("button","⏱ Starta "+label,"tm");b.onclick=()=>startTimer(min,c.name);li.append(b)}
     u.append(li)});
   return u;
 }
 function open(c){
   const d=$("dlg");d.replaceChildren(pic(c),el("h2",c.name),el("div",(data.find(l=>l.cards.includes(c))||{}).name,"mut"));
   const r=c.recipe;
-  if(r){if(r.portions)d.append(el("div",r.portions,"mut"));d.append(el("h3","Ingredienser"),checklist(c,"ingredients",r.ingredients),el("h3","Gör så här"),checklist(c,"steps",r.steps));
+  if(r){if(r.portions)d.append(el("div",r.portions,"mut"));for(const [kind,title] of [["ingredients","Ingredienser"],["steps","Gör så här"]])if(r[kind].length)d.append(el("h3",title),checklist(c,kind,r[kind]));
     const z=el("button","Nollställ bockar");z.onclick=()=>{store.set(c.id+"ingredients",[]);store.set(c.id+"steps",[]);d.querySelectorAll(".chk input").forEach(i=>i.checked=false)};d.append(z)}
   c.links.forEach(u=>{const p=el("p");p.append(link(u,"Till receptet på "+new URL(u).hostname.replace("www.","")+" →"));d.append(p)});
   if(!r&&!c.links.length)d.append(el("p","Receptet är inte utskrivet ännu.","mut"));
@@ -72,7 +78,7 @@ function render(){
     const cs=l.cards.filter(c=>(c.name+" "+c.labels.join(" ")).toLowerCase().includes(q));
     if(!cs.length)return;shown.push(...cs);
     const g=el("div",null,"grid");
-    cs.forEach(c=>{const b=el("button",null,"r");b.append(pic(c),el("b",c.name),el("span",[c.recipe?"✓ utskrivet":"",...c.labels].filter(Boolean).join(" · "),"mut"));b.onclick=()=>open(c);g.append(b)});
+    cs.forEach(c=>{const b=el("button",null,"r");b.append(pic(c),el("b",c.name),el("span",c.labels.filter(Boolean).join(" · "),"mut"));b.onclick=()=>open(c);g.append(b)});
     out.append(el("h2",l.name),g);
   });
   if(data.length&&!shown.length)out.append(el("p","Inga recept matchar.","mut"));
