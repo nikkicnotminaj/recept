@@ -129,6 +129,22 @@ os.makedirs("cache", exist_ok=True)
 CACHE_INDEX = json.load(open("cache/index.json")) if os.path.exists("cache/index.json") else {}
 KEY_ID = __import__("hashlib").sha256(KEY).hexdigest()[:12]
 
+# Inkorg: bilder som Claude krypterar till en publik nyckel (inbox/<kort-id>.bin). Den privata nyckeln
+# räknas fram ur lösenordet och finns bara här i bygget. Den publika sparas i cache/inbox.pub.
+from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+from cryptography.hazmat.primitives import serialization
+INBOX_KEY = X25519PrivateKey.from_private_bytes(
+    HKDF(algorithm=hashes.SHA256(), length=32, salt=SALT, info=b"larder-inbox").derive(KEY))
+with open("cache/inbox.pub", "w") as f:
+    f.write(INBOX_KEY.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex())
+
+def from_inbox(cid):
+    blob = open("inbox/%s.bin" % cid, "rb").read()
+    shared = INBOX_KEY.exchange(X25519PublicKey.from_public_bytes(blob[:32]))
+    k = HKDF(algorithm=hashes.SHA256(), length=32, salt=blob[:32], info=b"larder-inbox-file").derive(shared)
+    return AESGCM(k).decrypt(blob[32:44], blob[44:], None)
+
 def illustration(c, palette):
     entry, cid = ILLU[c["id"]], c["id"]
     cached = "cache/%s.bin" % cid
@@ -138,7 +154,8 @@ def illustration(c, palette):
         return path
     try:
         from zine import zine
-        im = zine(Image.open(BytesIO(fetch_public(entry["url"])[0])), palette)
+        raw = from_inbox(cid) if entry.get("inbox") else fetch_public(entry["url"])[0]
+        im = zine(Image.open(BytesIO(raw)), palette)
         buf = BytesIO()
         im.save(buf, "JPEG", quality=86)
         seal(buf.getvalue(), cached)
