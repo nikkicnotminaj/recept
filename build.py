@@ -140,7 +140,7 @@ with open("cache/inbox.pub", "w") as f:
     f.write(INBOX_KEY.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex())
 
 def from_inbox(cid):
-    blob = open("inbox/%s.bin" % cid, "rb").read()
+    blob = open("inbox-%s.bin" % cid, "rb").read()
     shared = INBOX_KEY.exchange(X25519PublicKey.from_public_bytes(blob[:32]))
     k = HKDF(algorithm=hashes.SHA256(), length=32, salt=blob[:32], info=b"larder-inbox-file").derive(shared)
     return AESGCM(k).decrypt(blob[32:44], blob[44:], None)
@@ -155,6 +155,8 @@ def illustration(c, palette):
     try:
         from zine import zine
         raw = from_inbox(cid) if entry.get("inbox") else fetch_public(entry["url"])[0]
+        if entry.get("inbox"):
+            os.remove("inbox-%s.bin" % cid)   # använd: tas bort ur repot av arbetsflödet
         im = zine(Image.open(BytesIO(raw)), palette)
         buf = BytesIO()
         im.save(buf, "JPEG", quality=86)
