@@ -344,7 +344,7 @@ body.cook .ing label{font-size:1.2rem}
 <main id="main" tabindex="-1"><div class="wrap" style="padding:60px 24px"><p class="mono">Hämtar recept…</p></div></main>
 <footer>
   <div class="wrap">
-    <div class="f-top"><span>Larder / uppdateras regelbundet ish</span><span>Nomnomnom</span><span><a href="#/recept">Alla recept →</a> &nbsp; <a href="#" id="lockout">Logga ut</a></span></div>
+    <div class="f-top"><span>Larder / uppdateras regelbundet ish</span><span>Nomnomnom</span><span><a href="#/recept">Alla recept →</a></span></div>
     <div class="f-word" aria-hidden="true">Larder<span>*</span></div>
   </div>
 </footer>
@@ -748,70 +748,21 @@ function route() {
 $("#hsearch").onsubmit = e => { e.preventDefault(); location.hash = "#/recept?q=" + encodeURIComponent($("#hq").value.trim()); $("#hq").value = ""; };
 addEventListener("hashchange", route);
 
-/* ======================= lås ======================= */
-const SALT = "larder-nikkicnotminaj-v1", ITER = 250000, KEYSTORE = "larder:key";   // samma värden som i build.py
-let KEY = null;
-async function openFile(path) {
-  const r = await fetch(path, { cache: "no-cache" });
-  if (!r.ok) throw new Error("saknas");
-  const buf = new Uint8Array(await r.arrayBuffer());
-  return crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(0, 12) }, KEY, buf.slice(12));
-}
+/* ======================= data ======================= */
 async function loadData() {
-  const d = JSON.parse(new TextDecoder().decode(await openFile("data.bin")));
-  prepare(d); route();
+  try { localStorage.removeItem("larder:key"); } catch (e) {}
+  const r = await fetch("data.json", { cache: "no-cache" });
+  prepare(await r.json()); route();
 }
-const imgs = new Map();
 function hydrate() {
-  if (!KEY) return;
   document.querySelectorAll("img[data-enc]:not([src])").forEach(im => {
-    const p = im.dataset.enc;
-    if (!imgs.has(p)) imgs.set(p, openFile(p).then(b => URL.createObjectURL(new Blob([b], { type: "image/jpeg" }))));
-    im.setAttribute("src", "data:,");
-    imgs.get(p).then(u => { im.onload = () => im.classList.add("in"); im.src = u; }).catch(() => im.remove());
+    im.onload = () => im.classList.add("in");
+    im.onerror = () => im.remove();
+    im.src = im.dataset.enc;
   });
 }
 new MutationObserver(hydrate).observe($("#main"), { childList: true, subtree: true });
-
-function showLock(msg = "") {
-  $("#main").innerHTML = `
-  <section class="hero lock" aria-labelledby="lock-h">
-    <div class="wrap">
-      <h1 id="lock-h" tabindex="-1">Knacka <em>på.</em></h1>
-      <form id="lockf">
-        <label class="mono" for="pw">Lösenord</label>
-        <div class="row"><input id="pw" type="password" autocomplete="current-password" required><button class="btn sun" type="submit">Lås upp</button></div>
-        <label class="rem"><input type="checkbox" id="rem" checked> Kom ihåg mig på den här enheten</label>
-        <p class="msg" id="lockmsg" role="alert">${esc(msg)}</p>
-      </form>
-    </div>
-  </section>`;
-  $("#pw").focus();
-  $("#lockf").onsubmit = async e => {
-    e.preventDefault();
-    const b = e.target.querySelector("button"); b.disabled = true; $("#lockmsg").textContent = "Låser upp…";
-    try {
-      const base = await crypto.subtle.importKey("raw", new TextEncoder().encode($("#pw").value), "PBKDF2", false, ["deriveKey"]);
-      KEY = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: new TextEncoder().encode(SALT), iterations: ITER, hash: "SHA-256" },
-        base, { name: "AES-GCM", length: 256 }, true, ["decrypt"]);
-      const remember = $("#rem").checked;
-      await loadData();
-      if (remember) try { localStorage.setItem(KEYSTORE, JSON.stringify(await crypto.subtle.exportKey("jwk", KEY))); } catch (e) {}
-    } catch (err) {
-      KEY = null; b.disabled = false;
-      $("#lockmsg").textContent = "Fel lösenord, försök igen."; $("#pw").select();
-    }
-  };
-}
-$("#lockout").onclick = e => { e.preventDefault(); try { localStorage.removeItem(KEYSTORE); } catch (x) {} KEY = null; ALL = []; LISTS = []; location.hash = "#/"; showLock(); };
-
-(async () => {
-  try {
-    const saved = localStorage.getItem(KEYSTORE);
-    if (saved) { KEY = await crypto.subtle.importKey("jwk", JSON.parse(saved), { name: "AES-GCM" }, true, ["decrypt"]); await loadData(); return; }
-  } catch (e) { KEY = null; try { localStorage.removeItem(KEYSTORE); } catch (x) {} }
-  showLock();
-})();
+loadData();
 </script>
 </body>
 </html>

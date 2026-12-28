@@ -79,6 +79,14 @@ def seal(data, path):
     with open(path, "wb") as f:
         f.write(iv + AESGCM(KEY).encrypt(iv, data, None))
 
+# Sidan är öppen: bilder och recept publiceras okrypterade. Cachen i repot är fortfarande krypterad.
+def publish(cached, cid):
+    blob = open(cached, "rb").read()
+    path = "img/%s.jpg" % cid
+    with open("_site/" + path, "wb") as f:
+        f.write(AESGCM(KEY).decrypt(blob[:12], blob[12:], None))
+    return path
+
 # Listor där kortens egna bilder visas (testar med Kött först). Bilder som heter "eget..." visas överallt.
 PHOTO_LISTS = set()   # t.ex. {"Kött"} för att visa kortens egna bilder i en lista
 
@@ -148,10 +156,8 @@ def from_inbox(cid):
 def illustration(c, palette):
     entry, cid = ILLU[c["id"]], c["id"]
     cached = "cache/%s.bin" % cid
-    path = "img/i%s.bin" % cid
     if CACHE_INDEX.get(cid) == [entry["media"], KEY_ID] and os.path.exists(cached):
-        shutil.copy(cached, "_site/" + path)
-        return path
+        return publish(cached, cid)
     try:
         from zine import zine
         raw = from_inbox(cid) if entry.get("inbox") else fetch_public(entry["url"])[0]
@@ -162,8 +168,7 @@ def illustration(c, palette):
         im.save(buf, "JPEG", quality=86)
         seal(buf.getvalue(), cached)
         CACHE_INDEX[cid] = [entry["media"], KEY_ID]
-        shutil.copy(cached, "_site/" + path)
-        return path
+        return publish(cached, cid)
     except Exception as e:
         print("Illustration gick inte att hämta:", c["name"], e)
         return None
@@ -243,7 +248,8 @@ for l in lists:
     if recipes:
         out.append({"name": l["name"], "cards": recipes})
 
-seal(json.dumps(out, ensure_ascii=False).encode("utf-8"), "_site/data.bin")
+with open("_site/data.json", "w", encoding="utf-8") as f:
+    json.dump(out, f, ensure_ascii=False)
 with open("cache/index.json", "w") as f:
     json.dump(CACHE_INDEX, f, indent=1, sort_keys=True)
 print(sum(1 for l in out for c in l["cards"] if c["image"]), "bilder")
