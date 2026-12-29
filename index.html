@@ -816,7 +816,7 @@ const VAROR = [
   ["Morötter","g",2,"mor[oö]t\\w*|(?:baby )?carrots?"],["Selleri","g",2,"selleri|celery(?: sticks?| stalk)?"],
   ["Potatis","g",2,"potati?s\\w*|french fries|pommes\\w*"],["Palsternacka","g",1,"palsternacka"],
   ["Zucchini / squash","g",3,"zu[c]{1,2}h?ini|(?:yellow )?squash"],["Butternutpumpa","g",0,"butternut ?squash|butternut"],
-  ["Aubergine","g",1,"aubergine"],["Vitkål / spetskål","g",4,"vitkål\\w*|spetsk[åa]l\\w*|vitkỉ?l|cabbage"],["Rödkål","g",3,"rödkål|red cabbage"],
+  ["Aubergine","g",1,"aubergine"],["Vitkål / spetskål","g",4,"vitkål\\w*|spetsk[åảa]l\\w*|vitkỉ?l|(?<!red )cabbage"],["Rödkål","g",3,"rödkål|red cabbage"],
   ["Savoykål","g",1,"savoykål\\w*"],["Brysselkål","g",1,"brysselkål|brussels? sprouts?"],["Pak choi","g",3,"(?:mini-)?pak choi"],
   ["Broccoli","g",2,"broccoli"],["Spenat / mangold","g",3,"(?:baby|blad)?spenat\\w*|spinach|mangold"],
   ["Rucola / sallad","g",3,"rucola\\w*|isbergssallad|sallad\\b|grönsallad"],
@@ -832,7 +832,7 @@ const VAROR = [
   ["Nudlar / vermicelli","s",1,"ramen noodles|nudlar|vermicelli|noodles"],
   ["Ris","s",0,"(?:basmati|jasmin|jasmine )?ris\\b(?!papper|vinäger)|basmatiris|jasminris|(?:jasmine )?rice\\b(?! (?:paper|vinegar))|cooked rice"],
   ["Linser","s",1,"(?:röda |gröna )?linser"],["Bönor / kikärtor","s",1,"(?:vita |black |butter |red )?(?:bönor|beans)(?: i tomatsås)?|chickpeas"],
-  ["Sojabönor / ärtor","f",1,"sojabönor|(?:gröna |frysta )?ärtor|peas\\b"],["Bulgur / polenta","s",0,"bulgur|polenta"],
+  ["Sojabönor / ärtor","f",1,"sojabönor|(?:gröna |frysta )?ärt(?:o|e)r|peas\\b"],["Bulgur / polenta","s",0,"bulgur|polenta"],
   ["Tortilla / bröd","s",1,"(?:maj[s]?)?tortill\\w*|tostadas|pinsabröd|bröd\\b|baguett\\w*|pitas?\\b|bao bun\\w*|naanbröd|nanbröd|sourdough"],
   ["Rispapper","s",0,"rispapper|rice paper"],["Panko / ströbröd","s",0,"panko\\w*|ströbröd|breadcrumbs"],
   ["Soja / tamari","h",0,"(?:japansk |kinesisk |ljus )?soja\\b|soy sauce|soy\\b|tamari|premium dark soy sauce"],
@@ -845,23 +845,26 @@ const VAROR = [
   ["Nötter / frön","s",1,"cashew\\w*|pinjenöt\\w*|pistag\\w*|peanuts?|nuts\\b|sesam(?:frön)?\\b|sesame seeds"],
   ["Vin (matlagning)","s",1,"(?:torrt )?(?:vitt |rött )?vin\\b|vitvin\\b|matvin|(?:dry white |red )wine\\b(?! vinegar)"],
   ["Cola","s",0,"coca[ -]cola"],["Lingon","s",0,"lingon"],["Berberisbär","s",0,"berberis\\w*(?: bär)?"],["Saffran","s",0,"saffran"],
+  ["Worcestershiresås","s",0,"worcester[a-zåäö]*(?: sauce)?"],["Ponzu","s",0,"ponzu"],["Balsamico","s",0,"(?:crema di )?balsamico"],
+  ["Enchiladasås","s",0,"(?:red )?enchilada sauce"],["Vodka","s",0,"vodka"],["Ricotta","m",0,"ricotta"],["Nori / alger","s",0,"(?:torkade )?alger"],
   ["Olja","h",0,"\\w*olja|oil\\b"],["Vinäger / ättika","h",0,"\\w*vinäger|vinegar|ättik\\w*"],
   ["Mjöl / stärkelse","h",0,"\\w*mjöl|mjol\\b|flour|cornflour|maizena|\\w*stärkelse"],
   ["Socker / honung / sirap","h",0,"\\w*socker|sugar|honung|honey|sirap|syrup"],
   ["Vatten","x",0,"vatten|water"],
   ["Salt och peppar","h",0,"salt\\b|svartpeppar|vitpeppar|peppar\\b|peppermix|(?:black )?pepper\\b|salt and pepper"],
-  ["Torra kryddor","h",0,"paprika\\w*|spiskummin|cumin|gurkmeja|turmeric|garam masala|curry\\w*|kanel|cinnamon|oregano|chill?i\\w*|cayenne\\w*|kardemumma|lagerblad|bay lea\\w+|sazon|koriander|coriander|msg\\b|dried \\w+|kryddor?|tacokrydda|jäst"]
+  ["Torra kryddor","h",0,"paprika\\w*|spii?skummin|cumin|gurkmeja|turmeric|garam masala|curry\\w*|kanel|cinnamon|oregano|chill?i\\w*|cayenne\\w*|kardemumma|lagerblad|bay lea\\w+|sazon|koriander|coriander|msg\\b|dried \\w+|kryddor?|tacokrydda|jäst"]
 ];
 const AVD = [["g","Grönt"],["p","Kött, fågel & fisk"],["m","Mejeri & kyl"],["f","Frys"],["s","Skafferi"],["o","Övrigt"],["h","Kolla att ni har hemma"]];
 const RX = VAROR.map(([n, a, w, p]) => [n, a, w, new RegExp("(?<![a-zåäö])(?:" + p.replace(/\\b/g, "(?![a-zåäö])").replace(/\\w/g, "[a-zåäöé]") + ")", "gi")]);
 const VI = Object.fromEntries(VAROR.map(([n, a, w]) => [n, { a, w }]));
-const RUBRIK = /^(#|för |for |ev\.?$|optional\b|valfri sås|sås$|deg$|färs$|servering|till servering|till topping|top with|toppas|svampragu$|skysås$|oxfilé$|rimlag$|panering$|kall dillsås$|tonkatsu$|picklad gurka$|majs$|– dried)/i;
+const RUBRIK = /^(#|för |for |ev\.?$|optional\b|valfri sås|sås$|deg$|färs$|servering|till servering|till topping|top with|toppas|svampragu$|skysås$|oxfilé$|rimlag$|panering$|kall dillsås$|tonkatsu$|picklad gurka$|majs$|– dried|\d\. gör|powder$|\d,0%|syrlig sås|du behöver|ev\. sås|träspett)/i;
 
 /* Vilka varor nämns i en ingrediensrad? */
+const stada = s => s.normalize("NFC").replace(/\s+/g, " ").replace(/(knippe|kvistar|dl|g)(?=gräslök|timjan|torrt|vispgrädde|parmesan|tagliatelle)/gi, "$1 ");
 function varorI(line) {
-  let t = line.replace(/^[\s▪️◾•–-]+/u, "").replace(/^(chicken|rice|topping|salad|dressing|queen st\. dressing):\s*/i, "");
+  let t = stada(line).replace(/^[\s▪️◾•–-]+/u, "").replace(/^(chicken|rice|topping|salad|dressing|queen st\. dressing):\s*/i, "");
   if (/^#/.test(t) || (RUBRIK.test(t) && !/\d/.test(t) && t.length < 25 && !/^(majs|oxfilé)$/i.test(t))) return { t, hits: [] };
-  let rest = t.replace(/\(.*?\)/g, " "); const hits = [];
+  let rest = /^\(.*\)$/.test(t) ? t : t.replace(/\(.*?\)/g, " "); const hits = [];
   for (const [n, , , rx] of RX) { rx.lastIndex = 0; if (rx.test(rest)) { hits.push(n); rest = rest.replace(rx, " § "); } }
   return { t, hits };
 }
@@ -878,7 +881,7 @@ const tal = s => { let m;
   if ((m = s.match(/^(\d*)\s*([½¼¾⅓⅔])$/))) return (+m[1] || 0) + BRAK[m[2]];
   return parseFloat(s.replace(",", ".")); };
 function mangd(line) {
-  const m = line.replace(/\bgtagliatelle/i, "g tagliatelle").replace(/\bdl(?=torrt|vispgrädde|parmesan)/i, "dl ").match(MANGD); if (!m) return null;
+  const m = stada(line).match(MANGD); if (!m) return null;
   const [dim, f] = ENH[(m[3] || "st").toLowerCase()];
   return { dim, v: tal(m[2] || m[1]) * f };
 }
