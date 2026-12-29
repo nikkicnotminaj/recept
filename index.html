@@ -889,7 +889,7 @@ const nr = v => String(Math.round(v * 10) / 10).replace(".", ",");
 function visa(dim, v) {
   if (dim === "g") return v >= 1000 ? nr(v / 1000) + " kg" : nr(Math.round(v)) + " g";
   if (dim === "ml") return v >= 100 ? nr(v / 100) + " dl" : v >= 15 ? nr(v / 15) + " msk" : nr(v / 5) + " tsk";
-  if (dim === "st") return nr(v) + " st";
+  if (dim !== "port") v = Math.ceil(v - 0.05);   // hela ägg, burkar och klyftor
   return nr(v) + " " + dim;
 }
 
@@ -917,7 +917,7 @@ function foresla(antal) {
 }
 
 /* ---------- inköpslistan ---------- */
-function inkop(rows) {   // rows: [{r, f}] där f = 0.5, 1 eller 2
+function inkop(rows) {   // rows: [{r, f}] där f är faktorn mängderna räknas om med
   const map = new Map();
   const add = (namn, a) => { if (!map.has(namn)) map.set(namn, { namn, a, sum: {}, extra: 0, raw: [], rt: new Set() }); return map.get(namn); };
   rows.forEach(({ r, f }) => r.recipe.ingredients.forEach(line => {
@@ -941,21 +941,26 @@ function inkop(rows) {   // rows: [{r, f}] där f = 0.5, 1 eller 2
 }
 function somText(rows, grupper) {
   const rad = v => v.namn + (v.mangd ? " – " + v.mangd : "");
-  return "MATSEDEL\n" + rows.map(({ r, f }) => "• " + r.name + (f === 1 ? "" : " (×" + nr(f) + ")")).join("\n") + "\n\nINKÖPSLISTA\n" +
+  return "MATSEDEL\n" + rows.map(({ r, antal }) => "• " + r.name + (antal ? " (" + antal + " port)" : "")).join("\n") + "\n\nINKÖPSLISTA\n" +
     grupper.map(g => "\n" + g.titel.toUpperCase() + "\n" + (g.k === "h" ? g.varor.map(v => v.namn).join(", ") : g.varor.map(rad).join("\n"))).join("\n") + "\n";
 }
 
 /* ---------- vyn ---------- */
 const bockade = new Set();
-const adress = rows => "#/matsedel" + (rows.length ? "?r=" + rows.map(x => x.r.id + (x.f === 1 ? "" : "*" + x.f)).join(",") : "");
+const bas = r => +((r.recipe.portions || "").match(/\d+/) || [0])[0];   // "8–10 portioner" räknas som 8
+const adress = (rows, port) => "#/matsedel" + (rows.length ? "?" + (port ? "p=" + port + "&" : "") + "r=" + rows.map(x => x.r.id + (x.n ? "*" + x.n : "")).join(",") : "");
+const PORT = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12];
+const val = (v, extra) => [...new Set([...PORT, extra || 1])].sort((a, b) => a - b).map(n => `<option value="${n}" ${n === v ? "selected" : ""}>${n}</option>`).join("");
 function renderMatsedel(p) {
   setNav("plan");
   setHead("Matsedel · Larder", "Matsedel ur våra egna recept, med en gemensam inköpslista.", { "@context": "https://schema.org", "@type": "WebPage", name: "Matsedel", url: site() + "#/matsedel" });
-  const rows = (p.get("r") || "").split(",").map(s => { const [id, f] = s.split("*"); return { r: ALL.find(x => x.id === id), f: [0.5, 2].includes(+f) ? +f : 1 }; }).filter(x => x.r && x.r.recipe);
+  const port = PORT.includes(+p.get("p")) ? +p.get("p") : 0;   // 0 = som recepten
+  const rows = (p.get("r") || "").split(",").map(s => { const [id, n] = s.split("*"); return { r: ALL.find(x => x.id === id), n: Number.isInteger(+n) && +n > 0 && +n <= 100 ? +n : 0 }; }).filter(x => x.r && x.r.recipe);
+  rows.forEach(x => { const b = bas(x.r); x.antal = b ? x.n || port || b : 0; x.f = b ? x.antal / b : 1; });
   const antal = Object.fromEntries(SORTER.map(([k, d]) => [k, rows.length ? rows.filter(x => x.r.cat === k).length : d]));
   const grupper = inkop(rows);
   const delar = r => [...nycklar(r)].filter(n => VI[n].w >= 1 && rows.some(x => x.r !== r && nycklar(x.r).has(n))).sort((a, b) => VI[b].w - VI[a].w).slice(0, 5);
-  const go = (next, keep) => { const y = window.scrollY; history.replaceState(null, "", adress(next)); renderMatsedel(new URLSearchParams(adress(next).split("?")[1] || "")); window.scrollTo(0, keep ? y : 0); };
+  const go = (next, keep, per = port) => { const y = window.scrollY; const a = adress(next, per); history.replaceState(null, "", a); renderMatsedel(new URLSearchParams(a.split("?")[1] || "")); window.scrollTo(0, keep ? y : 0); };
 
   $("#main").innerHTML = `
   <section class="b-head"><div class="wrap">
@@ -964,6 +969,7 @@ function renderMatsedel(p) {
   </div></section>
   <div class="filters"><div class="wrap">
     <form id="mf" class="m-val">${SORTER.map(([k]) => `<label><span class="mono">${k}</span><select name="${k}">${[0, 1, 2, 3, 4, 5, 6, 7].map(n => `<option ${n === Math.min(7, antal[k]) ? "selected" : ""}>${n}</option>`).join("")}</select></label>`).join("")}
+      <label><span class="mono">Portioner</span><select name="port"><option value="0">Som recepten</option>${val(port)}</select></label>
       <button class="btn hot" type="submit">${rows.length ? "Nytt förslag" : "Skapa matsedel"}</button>
     </form>
   </div></div>
@@ -971,12 +977,12 @@ function renderMatsedel(p) {
   <div class="wrap m-body">
     <section aria-labelledby="m-h">
       <h2 id="m-h">Rätterna</h2>${SQUIG}
-      <ol class="m-list">${rows.map(({ r, f }, i) => `<li class="${cc(r)}">
+      <ol class="m-list">${rows.map(({ r, antal }, i) => `<li class="${cc(r)}">
         <span class="mono">${esc(r.cat)}${r.recipe.portions ? " / " + esc(r.recipe.portions) : ""}</span>
         <a href="#/recept/${r.id}"><h3>${esc(r.name)}</h3></a>
         ${delar(r).length ? `<p>Delar: ${delar(r).map(n => esc(n.toLowerCase())).join(", ")}</p>` : ""}
         <div class="tools"><button type="button" data-byt="${i}">↻ Byt rätt</button>
-          <label class="mono">Sats <select data-sats="${i}">${[[0.5, "½"], [1, "1"], [2, "2"]].map(([v, l]) => `<option value="${v}" ${v === f ? "selected" : ""}>×${l}</option>`).join("")}</select></label></div>
+          ${antal ? `<label class="mono">Portioner <select data-port="${i}">${val(antal, bas(r))}</select></label>` : ""}</div>
       </li>`).join("")}</ol>
     </section>
     <section aria-labelledby="i-h">
@@ -989,10 +995,11 @@ function renderMatsedel(p) {
   </div>` : ""}`;
 
   $("#mf").onsubmit = e => { e.preventDefault(); const fd = new FormData(e.target);
-    const a = Object.fromEntries(SORTER.map(([k]) => [k, +fd.get(k)])); bockade.clear(); go(foresla(a).map(r => ({ r, f: 1 }))); };
+    const a = Object.fromEntries(SORTER.map(([k]) => [k, +fd.get(k)])); bockade.clear(); go(foresla(a).map(r => ({ r })), false, +fd.get("port")); };
+  $("#mf").elements.port.onchange = e => { if (rows.length) go(rows.map(x => ({ r: x.r })), true, +e.target.value); };
   document.querySelectorAll("[data-byt]").forEach(b => b.onclick = () => { const i = +b.dataset.byt, old = rows[i].r;
-    const n = valj(old.cat, rows.filter((_, j) => j !== i).map(x => x.r), [old.id]); if (n) { rows[i] = { r: n, f: 1 }; go(rows, true); } });
-  document.querySelectorAll("[data-sats]").forEach(s => s.onchange = () => { rows[+s.dataset.sats].f = +s.value; go(rows, true); });
+    const n = valj(old.cat, rows.filter((_, j) => j !== i).map(x => x.r), [old.id]); if (n) { rows[i] = { r: n }; go(rows, true); } });
+  document.querySelectorAll("[data-port]").forEach(s => s.onchange = () => { const x = rows[+s.dataset.port]; x.n = +s.value === (port || bas(x.r)) ? 0 : +s.value; go(rows, true); });
   document.querySelectorAll("[data-v]").forEach(c => c.onchange = () => bockade[c.checked ? "add" : "delete"](c.dataset.v));
   if (rows.length) $("#kopiera").onclick = async () => {
     const text = somText(rows, grupper);

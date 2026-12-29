@@ -44,7 +44,7 @@ def from_checklists(checklists):
         items = [clean(i["name"]) for i in sorted(k["checkItems"], key=lambda i: i["pos"])]
         items = [i for i in items if i]
         if is_ing:
-            m = re.search(r"\d+\s*(?:pers\w*|portioner|st)\b|för [^)]+", title, re.I)
+            m = re.search(r"\d+(?:\s*[–-]\s*\d+)?\s*(?:pers\w*|portion\w*|port|st|bitar|kakor|glas|spett|rullar|limpa)\b|för [^)]+", title, re.I)
             portions = m.group(0) if m else portions
             ing += items
         else:
