@@ -321,6 +321,23 @@ body.cook .ing label{font-size:1.2rem}
 
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media print{header.site,footer,.ticket .actions,.tools,.serves button,#timers,.next,.r-pic,.ticker{display:none}.ing-in{position:static;max-height:none}.r-body,.r-hero{grid-template-columns:1fr}}
+/* ---------- Matsedel ---------- */
+.m-val{display:flex;flex-wrap:wrap;gap:16px;align-items:end;padding:18px 0}
+.m-val label{display:grid;gap:4px}
+.m-val select,.m-list select{font:600 1rem var(--sans);min-height:44px;padding:0 10px;border:var(--rule);border-radius:0;background:var(--paper);color:var(--ink)}
+.m-body{display:grid;grid-template-columns:1fr 1fr;gap:48px;padding-top:40px;padding-bottom:64px;align-items:start}
+.m-list{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:22px}
+.m-list li{background:var(--bg);color:var(--fg);border:var(--rule);box-shadow:5px 5px 0 var(--ink);padding:18px}
+.m-list a{text-decoration:none}
+.m-list h3{font-size:1.9rem;margin:6px 0 10px}
+.m-list p{margin:0 0 12px}
+.m-list .tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.m-list button{font:600 .95rem var(--sans);min-height:44px;padding:0 14px;border:var(--rule);background:var(--paper);color:var(--ink);cursor:pointer}
+.m-body h3.mono{font-size:.82rem;margin:28px 0 6px}
+.m-reserv{width:100%;min-height:220px;font:400 .9rem var(--mono)}
+@media(max-width:800px){.m-body{grid-template-columns:1fr}}
+@media(max-width:480px){.logo{font-size:1.6rem}nav.main a{padding:0 6px;font-size:.72rem}.wrap.bar{padding:0 14px}}
+@media print{.filters,.m-list .tools,#kopiera{display:none}}
 </style>
 </head>
 <body>
@@ -332,6 +349,7 @@ body.cook .ing label{font-size:1.2rem}
       <ul>
         <li><a href="#/" data-nav="home">Start</a></li>
         <li><a href="#/recept" data-nav="recipes">Alla recept</a></li>
+        <li><a href="#/matsedel" data-nav="plan">Matsedel</a></li>
       </ul>
     </nav>
     <form class="hsearch" role="search" id="hsearch">
@@ -733,6 +751,253 @@ function tick() {
 }
 setInterval(tick, 500);
 
+/* ======================= matsedel ======================= */
+/* [namn, avdelning, vikt för återanvändning, mönster]. Ordningen spelar roll: det mest specifika först.
+   Avdelning "h" = brukar finnas hemma. */
+const VAROR = [
+  ["Vitlökspulver","k",0,"vitlökspulver|vitlökspulver|garlic powder"],
+  ["Lökpulver","k",0,"lökpulver"],
+  ["Kycklingbuljong / fond","s",1,"kycklingbuljong\\w*|hönsbuljong\\w*|chicken (?:or vegetable )?(?:stock|broth)|chicken stock"],
+  ["Grönsaksbuljong / fond","s",1,"grönsaksbuljong\\w*|grönsaksfond|vegetable (?:stock|broth)"],
+  ["Köttbuljong / fond","s",1,"köttbuljong\\w*|kalvfond|oxfond|beef (?:stock|broth)(?: cubes(?: or stock pots)?)?"],
+  ["Fisk- och skaldjursfond","s",1,"fiskbuljong|hummerfond"],
+  ["Buljong / fond","s",0,"buljong\\w*|fond\\b|broth|stock pots?"],
+  ["Kycklinglårfilé","p",2,"kycklinglår(?:s)?filé\\w*|chicken thigh fillets?|chicken thighs, skinless, boneless|boneless,? skinless chicken thighs"],
+  ["Kycklingben / lår med ben","p",1,"kycklingben|chicken (?:thighs|legs|drumsticks)|bone-in chicken \\w+(?: or drumsticks)?|chicken legs"],
+  ["Kycklingfilé","p",2,"kyckling ?filé\\w*|kyckling ?bröst(?: eller lårfile)?|(?:cubed |boneless skinless )?chicken breasts?"],
+  ["Kycklingfärs","p",1,"chicken mince|kycklingfärs"],
+  ["Falukorv / korv","p",1,"falukorv|grillkorv|salsicciakorvar|kycklingstekkorv|salsiccia"],
+  ["Högrev","p",1,"högrev|beef for braising"],
+  ["Short ribs","p",1,"(?:beef )?short ribs(?: on the bone)?"],
+  ["Lövbiff / ryggbiff","p",2,"lövbiff|ryggbiff|rump steak|entrecoté"],
+  ["Flankstek","p",1,"flankstek"],["Oxfilé","p",1,"oxfilé"],["Fläskfilé","p",2,"fläsk(?:ytter)?filé"],
+  ["Fläskkotlett","p",1,"fläskkotlett\\w*"],["Skinkschnitzel","p",1,"skinkinnanlär|skinkinnan\\w*"],
+  ["Färs","p",2,"nötfärs|blandfärs|köttfärs|pork mince|färs\\b"],
+  ["Bacon / pancetta","p",1,"bacon|pancetta"],
+  ["Skinka (pålägg)","p",1,"parmaskinka|strimlad skinka|prosciutto|serrano"],
+  ["Lax","p",1,"laxfil\\w+|salmon(?: fillets?)?|lax\\b"],["Torsk","p",1,"torsk(?:filéer)?"],
+  ["Räkor","p",1,"räkor"],["Fisknuggets","p",1,"fisknuggets"],["Sardeller","p",0,"sardeller"],["Tonfisk","s",0,"tonfisk"],
+  ["Stenbitsrom","p",0,"(?:röd )?stenbitsrom"],
+  ["Tofu","m",1,"tofu(?! cream)"],["Paneer","m",1,"paneer(?: ost)?"],
+  ["Cashewgrädde","m",0,"cashew cream"],
+  ["Kokosmjölk / kokosgrädde","s",2,"kokosmjölk|coconut (?:milk|cream)(?: or soy milk)?"],
+  ["Jordnötssmör","s",1,"jordnötssmör|peanut butter"],
+  ["Färskost","m",2,"färskost|philadelphia|(?:light )?cream cheese|mascarpone"],
+  ["Crème fraiche / gräddfil","m",3,"cr[eè]me ?fra[iî]che|creme f\\b|gräddfil|smetana|sour cream"],
+  ["Grädde","m",3,"(?:visp|matlagnings|mellan)?grädde\\w*|matgrädde|heavy cream"],
+  ["Mjölk","m",1,"mjölk|(?:low fat )?milk"],
+  ["Yoghurt","m",2,"(?:turkisk |mat(?:lagnings)?)?yoghurt|(?:greek |plain )?yogh?urt"],
+  ["Fetaost","m",2,"fetaost|feta(?: cheese)?"],["Getost","m",1,"getost|chévreost"],["Grillost","m",0,"grillost"],
+  ["Parmesan","m",2,"parmesan\\w*(?: cheese|ost)?"],["Mozzarella","m",1,"mozzarella\\w*"],["Burrata","m",1,"burrata"],
+  ["Brie","m",0,"brie\\w*(?: cheese)?"],["Västerbottensost / prästost","m",1,"västerbottensost|prästost|präst\\b"],
+  ["Riven ost / ost","m",1,"riven (?:lagrad )?ost|ostsås|cheddar\\w*|shredded cheese|ost\\b|folkeost"],
+  ["Smör","m",0,"smör(?!deg)|butter(?! ?beans| ?nut)|smor\\b"],
+  ["Ägg","m",1,"äggulor|äggvitor|ägg\\b|eggs?\\b"],
+  ["Smördeg / pajdeg","m",0,"smördeg|pajdeg|pajbotten"],
+  ["Vårlök / salladslök","g",5,"vårlök\\w*|salladslök\\w*|spring onions?|green onions?|scallions?"],
+  ["Rödlök","g",2,"rödlök\\w*|red onions?"],
+  ["Schalottenlök","g",2,"s?c?h[a]?[lt]{1,2}ottenlök\\w*|shallots?"],
+  ["Purjolök","g",2,"purjo\\w*"],
+  ["Gräslök","g",4,"gräslök"],
+  ["Syltlök","s",0,"syltlök"],
+  ["Gul lök","g",1,"gul(?:a|l)? ?lök\\w*|(?:small |large |yellow |white )*onions?|hackad lök|annan lök|lök\\b"],
+  ["Vitlök","g",0.5,"vitl[öo]k\\w*|vitloksklyfta|garlic(?: cloves?)?|head garlic"],
+  ["Ingefära (färsk)","g",2,"(?<!inlagd )ingefära|(?:fresh |root )ginger|ginger"],
+  ["Inlagd ingefära","s",1,"inlagd ingefära|gari"],
+  ["Körsbärstomater","g",3,"körsbärstomat\\w*|cocktailtomater|småtomater|smatomater|mini plommontomater|cherry(?: or grape)? tomatoes"],
+  ["Soltorkade tomater","s",1,"soltorkade tomater|sun dried tomatoes"],
+  ["Tomatpuré","s",1,"tomatpur[eé]\\w*|tomato (?:pur[eé]e|paste)"],
+  ["Krossade / passerade tomater","s",1,"(?:krossade|passerade|hela|plum) tom\\w+|tinned tomatoes|chopped tomatoes"],
+  ["Tomater","g",2,"tomat(?:er)?\\b|tomato(?:es)?\\b"],
+  ["Paprika (färsk)","g",3,"(?:röd |gul )paprika|(?:small )?(?:yellow |red )(?:bell )?pepper"],
+  ["Chilipeppar (färsk)","g",2,"scotch bonnet[^,;]*pepper|habanero[^,;]*pepper|red chill?i\\w*|röd chili|(?:färsk (?:eller torkad )?)chili|chill?ies"],
+  ["Gurka","g",3,"gurka\\b|cucumbers?"],["Inlagd gurka / kapris","s",1,"saltgurka|cornichons?|bostongurka|delikatessgurka|kapris|picklesås"],
+  ["Jalapeños","s",1,"jalape[nñ]os"],
+  ["Morötter","g",2,"mor[oö]t\\w*|(?:baby )?carrots?"],["Selleri","g",2,"selleri|celery(?: sticks?| stalk)?"],
+  ["Potatis","g",2,"potati?s\\w*|french fries|pommes\\w*"],["Palsternacka","g",1,"palsternacka"],
+  ["Zucchini / squash","g",3,"zu[c]{1,2}h?ini|(?:yellow )?squash"],["Butternutpumpa","g",0,"butternut ?squash|butternut"],
+  ["Aubergine","g",1,"aubergine"],["Vitkål / spetskål","g",4,"vitkål\\w*|spetsk[åa]l\\w*|vitkỉ?l|cabbage"],["Rödkål","g",3,"rödkål|red cabbage"],
+  ["Savoykål","g",1,"savoykål\\w*"],["Brysselkål","g",1,"brysselkål|brussels? sprouts?"],["Pak choi","g",3,"(?:mini-)?pak choi"],
+  ["Broccoli","g",2,"broccoli"],["Spenat / mangold","g",3,"(?:baby|blad)?spenat\\w*|spinach|mangold"],
+  ["Rucola / sallad","g",3,"rucola\\w*|isbergssallad|sallad\\b|grönsallad"],
+  ["Svamp","g",3,"(?:skogs)?champin\\w+|kantarell\\w*|button mushrooms?|svamp\\b"],
+  ["Majs","g",1,"(?:baby )?(?:maj?s\\b|corn\\b)"],["Sockerärtor","g",2,"sugarsnaps|snow peas"],
+  ["Bambuskott","s",0,"bamboo shoots|bambuskott"],["Avokado","g",2,"avo[ck]ado(?! oil)"],["Granatäpple","g",0,"granatäpple"],
+  ["Citron","g",3,"citron(?!gräs)\\w*|lemons?"],["Lime","g",3,"lime(?!saft)\\w*"],["Apelsin / juice","g",1,"apelsin\\w*|orange"],["Äppeljuice","s",0,"äppeljuice"],
+  ["Citrongräs","g",0,"citrongräs"],
+  ["Koriander (färsk)","g",5,"(?<!ground )(?:koriander|coriander|cilantro)"],
+  ["Persilja","g",4,"persilja|parsley"],["Basilika","g",4,"basilika|basil\\b"],["Dill","g",4,"dill\\b"],["Mynta","g",4,"mynta|mint\\b"],
+  ["Timjan","g",2,"(?:kvistar)?timjan\\w*|thyme"],["Rosmarin","g",2,"rosmarin"],["Salvia","g",0,"salvia\\w*"],["Dragon","g",0,"dragon"],
+  ["Pasta","s",1,"pasta\\b|tagliatelle|gtagliatelle|pennepasta|gemelli\\w*|farfalle|orzo|penne|rigatoni|cameroni"],
+  ["Nudlar / vermicelli","s",1,"ramen noodles|nudlar|vermicelli|noodles"],
+  ["Ris","s",0,"(?:basmati|jasmin|jasmine )?ris\\b(?!papper|vinäger)|basmatiris|jasminris|(?:jasmine )?rice\\b(?! (?:paper|vinegar))|cooked rice"],
+  ["Linser","s",1,"(?:röda |gröna )?linser"],["Bönor / kikärtor","s",1,"(?:vita |black |butter |red )?(?:bönor|beans)(?: i tomatsås)?|chickpeas"],
+  ["Sojabönor / ärtor","f",1,"sojabönor|(?:gröna |frysta )?ärtor|peas\\b"],["Bulgur / polenta","s",0,"bulgur|polenta"],
+  ["Tortilla / bröd","s",1,"(?:maj[s]?)?tortill\\w*|tostadas|pinsabröd|bröd\\b|baguett\\w*|pitas?\\b|bao bun\\w*|naanbröd|nanbröd|sourdough"],
+  ["Rispapper","s",0,"rispapper|rice paper"],["Panko / ströbröd","s",0,"panko\\w*|ströbröd|breadcrumbs"],
+  ["Soja / tamari","h",0,"(?:japansk |kinesisk |ljus )?soja\\b|soy sauce|soy\\b|tamari|premium dark soy sauce"],
+  ["Ostronsås / hoisin","s",1,"ostron ?sås|oyster sauce|hoisin\\w*"],["Fisksås","s",1,"fisksås|fish sauce"],
+  ["Sriracha / chilisås","s",1,"sriracha\\w*|sweet ?chill?i\\w*(?: sauce| olja)?|chilisås|sambal oelek|gochujang|chilli ?crisp|chilicrisp|chilli? soy bean paste|chipotle\\w*(?: paste)?|calabrisk chili|tabasco"],
+  ["Currypasta","s",1,"(?:red thai |thai red )?curry ?paste|currypasta"],
+  ["Miso","s",0,"miso(?: paste)?"],["Kimchi","s",0,"kimchi"],["Ajvar","s",0,"ajvar\\w*"],["Pesto / tapenad","s",0,"pesto|tapenade?"],
+  ["Hummus / tahini","s",0,"hummus|tahini"],["Oliver","s",1,"(?:kalamata )?olive?r\\b|olives"],
+  ["Senap","h",0,"(?:dijon)?senap\\w*|dijon(?: mustard)?|mustard"],["Majonnäs","s",1,"majonnäs|majo\\b|mayo\\w*"],["Ketchup","h",0,"ketchup"],
+  ["Nötter / frön","s",1,"cashew\\w*|pinjenöt\\w*|pistag\\w*|peanuts?|nuts\\b|sesam(?:frön)?\\b|sesame seeds"],
+  ["Vin (matlagning)","s",1,"(?:torrt )?(?:vitt |rött )?vin\\b|vitvin\\b|matvin|(?:dry white |red )wine\\b(?! vinegar)"],
+  ["Cola","s",0,"coca[ -]cola"],["Lingon","s",0,"lingon"],["Berberisbär","s",0,"berberis\\w*(?: bär)?"],["Saffran","s",0,"saffran"],
+  ["Olja","h",0,"\\w*olja|oil\\b"],["Vinäger / ättika","h",0,"\\w*vinäger|vinegar|ättik\\w*"],
+  ["Mjöl / stärkelse","h",0,"\\w*mjöl|mjol\\b|flour|cornflour|maizena|\\w*stärkelse"],
+  ["Socker / honung / sirap","h",0,"\\w*socker|sugar|honung|honey|sirap|syrup"],
+  ["Vatten","x",0,"vatten|water"],
+  ["Salt och peppar","h",0,"salt\\b|svartpeppar|vitpeppar|peppar\\b|peppermix|(?:black )?pepper\\b|salt and pepper"],
+  ["Torra kryddor","h",0,"paprika\\w*|spiskummin|cumin|gurkmeja|turmeric|garam masala|curry\\w*|kanel|cinnamon|oregano|chill?i\\w*|cayenne\\w*|kardemumma|lagerblad|bay lea\\w+|sazon|koriander|coriander|msg\\b|dried \\w+|kryddor?|tacokrydda|jäst"]
+];
+const AVD = [["g","Grönt"],["p","Kött, fågel & fisk"],["m","Mejeri & kyl"],["f","Frys"],["s","Skafferi"],["o","Övrigt"],["h","Kolla att ni har hemma"]];
+const RX = VAROR.map(([n, a, w, p]) => [n, a, w, new RegExp("(?<![a-zåäö])(?:" + p.replace(/\\b/g, "(?![a-zåäö])").replace(/\\w/g, "[a-zåäöé]") + ")", "gi")]);
+const VI = Object.fromEntries(VAROR.map(([n, a, w]) => [n, { a, w }]));
+const RUBRIK = /^(#|för |for |ev\.?$|optional\b|valfri sås|sås$|deg$|färs$|servering|till servering|till topping|top with|toppas|svampragu$|skysås$|oxfilé$|rimlag$|panering$|kall dillsås$|tonkatsu$|picklad gurka$|majs$|– dried)/i;
+
+/* Vilka varor nämns i en ingrediensrad? */
+function varorI(line) {
+  let t = line.replace(/^[\s▪️◾•–-]+/u, "").replace(/^(chicken|rice|topping|salad|dressing|queen st\. dressing):\s*/i, "");
+  if (/^#/.test(t) || (RUBRIK.test(t) && !/\d/.test(t) && t.length < 25 && !/^(majs|oxfilé)$/i.test(t))) return { t, hits: [] };
+  let rest = t.replace(/\(.*?\)/g, " "); const hits = [];
+  for (const [n, , , rx] of RX) { rx.lastIndex = 0; if (rx.test(rest)) { hits.push(n); rest = rest.replace(rx, " § "); } }
+  return { t, hits };
+}
+
+/* Mängder: summeras när enheterna går ihop, annars skrivs de efter varandra */
+const BRAK = { "½": .5, "¼": .25, "¾": .75, "⅓": 1 / 3, "⅔": 2 / 3 };
+const ENH = { kg: ["g", 1000], g: ["g", 1], gram: ["g", 1], hg: ["g", 100], l: ["ml", 1000], liter: ["ml", 1000], ltrs: ["ml", 1000], dl: ["ml", 100], cl: ["ml", 10], ml: ["ml", 1], msk: ["ml", 15], tsk: ["ml", 5], krm: ["ml", 1], tbsp: ["ml", 15], tbps: ["ml", 15], tosp: ["ml", 15], tablespoon: ["ml", 15], tablespoons: ["ml", 15], tsp: ["ml", 5], teaspoon: ["ml", 5], teaspoons: ["ml", 5], cup: ["ml", 240], cups: ["ml", 240], oz: ["g", 28], ounce: ["g", 28], ounces: ["g", 28], pound: ["g", 454], pounds: ["g", 454], lb: ["g", 454], lbs: ["g", 454],
+  st: ["st", 1], klyfta: ["klyftor", 1], klyftor: ["klyftor", 1], clove: ["klyftor", 1], cloves: ["klyftor", 1], burk: ["burk", 1], burkar: ["burk", 1], can: ["burk", 1], tin: ["burk", 1], förp: ["förp", 1], paket: ["förp", 1], pkt: ["förp", 1], påse: ["påse", 1], kruka: ["kruka", 1], knippe: ["knippe", 1], bunch: ["knippe", 1], bunches: ["knippe", 1], port: ["port", 1] };
+const TAL = "(?:\\d+\\s*(?:&\\s*)?\\d\\/\\d|\\d+\\/\\d+|\\d+\\s*[½¼¾⅓⅔]|[½¼¾⅓⅔]|\\d+(?:[.,]\\d+)?)";
+const MANGD = new RegExp("(" + TAL + ")(?:\\s*(?:[–-]|to|till)\\s*(" + TAL + "))?\\s*(?:(" + Object.keys(ENH).sort((a, b) => b.length - a.length).join("|") + ")(?![a-zåäö]))?", "i");
+const tal = s => { let m;
+  if ((m = s.match(/^(\d+)\s*(?:&\s*)?(\d)\/(\d)$/)) && /[\s&]/.test(s)) return +m[1] + m[2] / m[3];
+  if ((m = s.match(/^(\d+)\/(\d+)$/))) return m[1] / m[2];
+  if ((m = s.match(/^(\d*)\s*([½¼¾⅓⅔])$/))) return (+m[1] || 0) + BRAK[m[2]];
+  return parseFloat(s.replace(",", ".")); };
+function mangd(line) {
+  const m = line.replace(/\bgtagliatelle/i, "g tagliatelle").replace(/\bdl(?=torrt|vispgrädde|parmesan)/i, "dl ").match(MANGD); if (!m) return null;
+  const [dim, f] = ENH[(m[3] || "st").toLowerCase()];
+  return { dim, v: tal(m[2] || m[1]) * f };
+}
+const nr = v => String(Math.round(v * 10) / 10).replace(".", ",");
+function visa(dim, v) {
+  if (dim === "g") return v >= 1000 ? nr(v / 1000) + " kg" : nr(Math.round(v)) + " g";
+  if (dim === "ml") return v >= 100 ? nr(v / 100) + " dl" : v >= 15 ? nr(v / 15) + " msk" : nr(v / 5) + " tsk";
+  if (dim === "st") return nr(v) + " st";
+  return nr(v) + " " + dim;
+}
+
+/* ---------- förslag ---------- */
+const SORTER = [["Kött", 2], ["Kyckling", 1], ["Vego", 2], ["Fisk", 0]];
+const poolen = kat => ALL.filter(r => r.cat === kat && r.recipe && r.recipe.ingredients.length);
+const nycklar = r => new Set(r.recipe.ingredients.flatMap(l => varorI(l).hits));
+function poang(r, valda) {
+  const mine = nycklar(r); let s = 0;
+  const andra = new Set(valda.flatMap(x => [...nycklar(x)]));
+  mine.forEach(n => { if (andra.has(n)) s += VI[n].w; else if (VI[n].a === "g" && VI[n].w >= 4) s -= .7; });
+  if (r.labels.includes("Pasta") && valda.some(x => x.labels.includes("Pasta"))) s -= 6;
+  return s / Math.sqrt(Math.max(8, mine.size) / 8);   // långa recept ska inte vinna bara på längden
+}
+function valj(kat, valda, undvik = []) {
+  const k = poolen(kat).filter(r => !valda.includes(r) && !undvik.includes(r.id))
+    .map(r => [poang(r, valda) + Math.random() * 1.5, r]).sort((a, b) => b[0] - a[0]);
+  if (!k.length) return null;
+  return valda.length ? k[Math.floor(Math.random() * Math.min(3, k.length))][1] : k[Math.floor(Math.random() * k.length)][1];
+}
+function foresla(antal) {
+  const valda = [], kvar = SORTER.flatMap(([k]) => Array(antal[k] || 0).fill(k));
+  kvar.sort(() => Math.random() - .5).forEach(k => { const r = valj(k, valda); if (r) valda.push(r); });
+  return SORTER.flatMap(([k]) => valda.filter(r => r.cat === k));
+}
+
+/* ---------- inköpslistan ---------- */
+function inkop(rows) {   // rows: [{r, f}] där f = 0.5, 1 eller 2
+  const map = new Map();
+  const add = (namn, a) => { if (!map.has(namn)) map.set(namn, { namn, a, sum: {}, extra: 0, raw: [], rt: new Set() }); return map.get(namn); };
+  rows.forEach(({ r, f }) => r.recipe.ingredients.forEach(line => {
+    const { t, hits } = varorI(line);
+    if (!hits.length) {
+      if (!t || /^#/.test(t) || (RUBRIK.test(t) && !/\d/.test(t))) return;
+      const e = add(t + (f === 1 ? "" : " (×" + nr(f) + ")"), "o"); e.rt.add(r.name); return;
+    }
+    hits.forEach(n => {
+      if (VI[n].a === "x") return;
+      const e = add(n, VI[n].a); e.rt.add(r.name);
+      if (e.a === "h") return;
+      const q = mangd(t);
+      if (hits.filter(h => VI[h].a !== "h" && VI[h].a !== "x").length === 1 && q) e.sum[q.dim] = (e.sum[q.dim] || 0) + q.v * f;
+      else e.extra++;
+    });
+  }));
+  return AVD.map(([k, titel]) => ({ k, titel, varor: [...map.values()].filter(e => e.a === k)
+    .map(e => ({ ...e, mangd: [...Object.entries(e.sum).map(([d, v]) => visa(d, v)), ...(e.extra && Object.keys(e.sum).length ? ["lite till"] : [])].join(" + ") }))
+    .sort((a, b) => a.namn.localeCompare(b.namn, "sv")) })).filter(g => g.varor.length);
+}
+function somText(rows, grupper) {
+  const rad = v => v.namn + (v.mangd ? " – " + v.mangd : "");
+  return "MATSEDEL\n" + rows.map(({ r, f }) => "• " + r.name + (f === 1 ? "" : " (×" + nr(f) + ")")).join("\n") + "\n\nINKÖPSLISTA\n" +
+    grupper.map(g => "\n" + g.titel.toUpperCase() + "\n" + (g.k === "h" ? g.varor.map(v => v.namn).join(", ") : g.varor.map(rad).join("\n"))).join("\n") + "\n";
+}
+
+/* ---------- vyn ---------- */
+const bockade = new Set();
+const adress = rows => "#/matsedel" + (rows.length ? "?r=" + rows.map(x => x.r.id + (x.f === 1 ? "" : "*" + x.f)).join(",") : "");
+function renderMatsedel(p) {
+  setNav("plan");
+  setHead("Matsedel · Larder", "Matsedel ur våra egna recept, med en gemensam inköpslista.", { "@context": "https://schema.org", "@type": "WebPage", name: "Matsedel", url: site() + "#/matsedel" });
+  const rows = (p.get("r") || "").split(",").map(s => { const [id, f] = s.split("*"); return { r: ALL.find(x => x.id === id), f: [0.5, 2].includes(+f) ? +f : 1 }; }).filter(x => x.r && x.r.recipe);
+  const antal = Object.fromEntries(SORTER.map(([k, d]) => [k, rows.length ? rows.filter(x => x.r.cat === k).length : d]));
+  const grupper = inkop(rows);
+  const delar = r => [...nycklar(r)].filter(n => VI[n].w >= 1 && rows.some(x => x.r !== r && nycklar(x.r).has(n))).sort((a, b) => VI[b].w - VI[a].w).slice(0, 5);
+  const go = (next, keep) => { const y = window.scrollY; history.replaceState(null, "", adress(next)); renderMatsedel(new URLSearchParams(adress(next).split("?")[1] || "")); window.scrollTo(0, keep ? y : 0); };
+
+  $("#main").innerHTML = `
+  <section class="b-head"><div class="wrap">
+    <div class="b-top"><h1 tabindex="-1">Veckans <em>matsedel.</em></h1></div>
+    <p>Välj hur många middagar ni vill ha av varje sort. Vi letar rätter som delar råvaror, så att inget halvt knippe blir liggande.</p>
+  </div></section>
+  <div class="filters"><div class="wrap">
+    <form id="mf" class="m-val">${SORTER.map(([k]) => `<label><span class="mono">${k}</span><select name="${k}">${[0, 1, 2, 3, 4, 5, 6, 7].map(n => `<option ${n === Math.min(7, antal[k]) ? "selected" : ""}>${n}</option>`).join("")}</select></label>`).join("")}
+      <button class="btn hot" type="submit">${rows.length ? "Nytt förslag" : "Skapa matsedel"}</button>
+    </form>
+  </div></div>
+  ${rows.length ? `
+  <div class="wrap m-body">
+    <section aria-labelledby="m-h">
+      <h2 id="m-h">Rätterna</h2>${SQUIG}
+      <ol class="m-list">${rows.map(({ r, f }, i) => `<li class="${cc(r)}">
+        <span class="mono">${esc(r.cat)}${r.recipe.portions ? " / " + esc(r.recipe.portions) : ""}</span>
+        <a href="#/recept/${r.id}"><h3>${esc(r.name)}</h3></a>
+        ${delar(r).length ? `<p>Delar: ${delar(r).map(n => esc(n.toLowerCase())).join(", ")}</p>` : ""}
+        <div class="tools"><button type="button" data-byt="${i}">↻ Byt rätt</button>
+          <label class="mono">Sats <select data-sats="${i}">${[[0.5, "½"], [1, "1"], [2, "2"]].map(([v, l]) => `<option value="${v}" ${v === f ? "selected" : ""}>×${l}</option>`).join("")}</select></label></div>
+      </li>`).join("")}</ol>
+    </section>
+    <section aria-labelledby="i-h">
+      <h2 id="i-h">Inköpslista</h2>${SQUIG}
+      <p><button class="btn sun" type="button" id="kopiera">Kopiera listan</button> <span id="kopierad" aria-live="polite"></span></p>
+      <textarea id="reserv" class="m-reserv" hidden readonly></textarea>
+      ${grupper.map(g => `<h3 class="mono">${g.titel}</h3><ul class="ing">${g.varor.map(v => `<li><label><input type="checkbox" data-v="${esc(v.namn)}" ${bockade.has(v.namn) ? "checked" : ""}><span>${v.mangd ? `<span class="q">${esc(v.mangd)}</span> ` : ""}${esc(v.namn)}${g.k !== "h" && v.rt.size > 1 ? ` <small>(${v.rt.size} rätter)</small>` : ""}</span></label></li>`).join("")}</ul>`).join("")}
+      <p class="mono">Mängderna är summerade ur recepten och kan vara ungefärliga.</p>
+    </section>
+  </div>` : ""}`;
+
+  $("#mf").onsubmit = e => { e.preventDefault(); const fd = new FormData(e.target);
+    const a = Object.fromEntries(SORTER.map(([k]) => [k, +fd.get(k)])); bockade.clear(); go(foresla(a).map(r => ({ r, f: 1 }))); };
+  document.querySelectorAll("[data-byt]").forEach(b => b.onclick = () => { const i = +b.dataset.byt, old = rows[i].r;
+    const n = valj(old.cat, rows.filter((_, j) => j !== i).map(x => x.r), [old.id]); if (n) { rows[i] = { r: n, f: 1 }; go(rows, true); } });
+  document.querySelectorAll("[data-sats]").forEach(s => s.onchange = () => { rows[+s.dataset.sats].f = +s.value; go(rows, true); });
+  document.querySelectorAll("[data-v]").forEach(c => c.onchange = () => bockade[c.checked ? "add" : "delete"](c.dataset.v));
+  if (rows.length) $("#kopiera").onclick = async () => {
+    const text = somText(rows, grupper);
+    try { await navigator.clipboard.writeText(text); $("#kopierad").textContent = "Kopierad!"; }
+    catch (e) { const t = $("#reserv"); t.hidden = false; t.value = text; t.select(); $("#kopierad").textContent = "Markera och kopiera texten nedan."; }
+  };
+}
+
 /* ======================= routing ======================= */
 function route() {
   if (!ALL.length) return;
@@ -740,6 +1005,7 @@ function route() {
   const parts = path.split("/").filter(Boolean);
   if (document.body.classList.contains("cook")) setCook(false);
   if (parts[0] === "recept" && parts[1]) { const r = ALL.find(x => x.id === parts[1]); r ? renderRecipe(r) : render404(); }
+  else if (parts[0] === "matsedel") renderMatsedel(new URLSearchParams(qs || ""));
   else if (parts[0] === "recept") renderBrowse(new URLSearchParams(qs || ""));
   else renderHome();
   window.scrollTo(0, 0);
