@@ -374,7 +374,7 @@ body.cook .ing label{font-size:1.2rem}
    Recepten kommer från Trello: build.py skriver data.json
    varje natt. Den här sidan läser bara den filen.
    ========================================================= */
-const NOT_FOOD = ["Baka", "Drinkar", "Sås/Tillbehör"];   // hoppas över av "Överraska mig" och kvällens tips
+const NOT_FOOD = ["Baka", "Drinkar", "Sås/Tillbehör", "Högtidsmat"];   // hoppas över av "Överraska mig" och kvällens tips
 let LISTS = [], ALL = [];
 
 /* ======================= hjälpfunktioner ======================= */
@@ -470,7 +470,7 @@ function renderHome() {
   $("#main").innerHTML = `
   <section class="hero" aria-labelledby="hero-h">
     <div class="wrap hero-grid">
-      <p class="issue mono"><span>Vol. 01</span><span>Uppdateras regelbundet ish</span><span>${ALL.length} recept och fler</span></p>
+      <p class="issue mono"><span>Vol. 01</span><span>Uppdateras regelbundet ish</span><span>${ALL.length} recept and counting</span></p>
       <h1 id="hero-h" tabindex="-1">Yalla, här är<br><em>våra</em> recept.</h1>
       <div class="hero-copy">
         <p>Nikta och Anjas personliga receptsamling. Vi har bara snott det allra bästa (ett och annat äckligt recept kan ha smugits in, sorry).</p>
